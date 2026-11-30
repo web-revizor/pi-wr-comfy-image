@@ -154,3 +154,23 @@ test('the call line is drawn without terminal escape sequences', () => {
   assertClean(text);
   assert.match(text, /^wa b c d e: pa b c d e/);
 });
+
+test('a result stored by 0.4.0 (no outcome) is not drawn as an error', () => {
+  const colors: string[] = [];
+  const c = renderGenerateResult(
+    {
+      content: [{ type: 'text', text: 'Saved 1 image(s):\n- a.png\n33 s' }],
+      details: { files: ['a.png'], seeds: {}, seconds: 33 } as never,
+    },
+    { expanded: false, isPartial: false },
+    {
+      fg: (color: string, s: string) => {
+        colors.push(color);
+        return s;
+      },
+    } as never,
+    context({ showImages: false }),
+  );
+  assert.match(lines(c), /Saved 1 image/);
+  assert.ok(!colors.includes('error'), `colors used: ${colors.join(', ')}`);
+});

@@ -97,8 +97,13 @@ export function renderGenerateResult(
     return new Text(theme.fg('muted', text), 0, 0);
   }
   if (context.isError || !outcome) {
+    // Results stored by 0.4.0 have no outcome: their text is drawn plain, not as an error.
     const text = result.content.find((c) => c.type === 'text')?.text ?? '';
-    return new Text(theme.fg('error', plain(text)), 0, 0);
+    return new Text(
+      context.isError ? theme.fg('error', plain(text)) : plain(text),
+      0,
+      0,
+    );
   }
   const seeds = Object.values(outcome.seeds);
   const summary = [
