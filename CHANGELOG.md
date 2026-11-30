@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.5.0]
 
 ### Added
 
@@ -18,6 +18,7 @@
 
 ### Changed
 
+- Requires pi 1.7.0 or newer.
 - The timeout of a generation counts from when ComfyUI starts the job, not from when it was queued.
 - A missing or unreadable input image file no longer counts as a failure of the workflow.
 - `/comfy-simple off` keeps the chosen workflows, so `/comfy-mode simple` brings them back.
