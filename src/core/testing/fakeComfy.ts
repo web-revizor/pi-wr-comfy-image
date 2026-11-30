@@ -13,6 +13,8 @@ export interface FakeComfy {
   up: boolean;
   /** Requests made, as `<method> <path>`. */
   requests: string[];
+  /** True: jobs never finish (to test waiting and abort). */
+  stuck: boolean;
 }
 
 /** PNG signature and IHDR header of a 1368x768 image. */
@@ -32,6 +34,7 @@ export function fakeComfy(
     promptStatus: 200,
     up: true,
     requests: [],
+    stuck: false,
   };
   const json = (body: unknown, status = 200): Response =>
     new Response(JSON.stringify(body), { status });
@@ -61,6 +64,7 @@ export function fakeComfy(
     }
     if (p === '/queue') return Promise.resolve(json({ queue_pending: [] }));
     if (p.startsWith('/history/')) {
+      if (state.stuck) return Promise.resolve(json({}));
       const id = p.slice('/history/'.length);
       return Promise.resolve(
         json({

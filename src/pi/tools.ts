@@ -13,6 +13,8 @@ import {
   type Progress,
   SIZES,
 } from '../core/index.js';
+import { renderGenerateCall, renderGenerateResult } from './render.js';
+import { runStatus } from './status.js';
 import {
   COMFY_NAMESPACE,
   FULL_GUIDELINES,
@@ -83,13 +85,18 @@ async function generate(
   req: GenerateRequest,
   signal: AbortSignal | undefined,
   onUpdate: AgentToolUpdateCallback<GenerateDetails> | undefined,
-  cwd: string,
+  ctx: {
+    cwd: string;
+    ui?: { setStatus(key: string, text: string | undefined): void };
+  },
 ) {
+  const status = runStatus(ctx.ui);
   try {
     const outcome = await deps.core.generate(req, {
-      cwd,
+      cwd: ctx.cwd,
       signal,
-      onProgress: (progress) =>
+      onProgress: (progress) => {
+        status.update(progress);
         onUpdate?.({
           content: [
             {
@@ -101,7 +108,8 @@ async function generate(
             },
           ],
           details: { progress },
-        }),
+        });
+      },
     });
     // Paths only: an image in the result costs tokens on every later turn,
     // and the model can read the file when it needs to look.
@@ -111,6 +119,7 @@ async function generate(
       structuredContent: { ...outcome },
     };
   } finally {
+    status.clear();
     deps.afterCall();
   }
 }
@@ -199,6 +208,8 @@ export function fullTools(deps: ToolDeps): ToolDefinition<TSchema, unknown>[] {
     // ComfyUI runs one job at a time.
     executionMode: 'sequential',
     outputSchema: OUTPUT_SCHEMA,
+    renderCall: renderGenerateCall,
+    renderResult: renderGenerateResult,
     description:
       'Generates images with a ComfyUI workflow, saves them in the project under .pi/images/ and returns their paths. ' +
       'Example: {"workflow":"<name>","prompt":"a red fox in snow, watercolor","aspect_ratio":"16:9","params":{"seed":42}}. ' +
@@ -227,7 +238,7 @@ export function fullTools(deps: ToolDeps): ToolDefinition<TSchema, unknown>[] {
         },
         signal,
         onUpdate,
-        ctx.cwd,
+        ctx,
       ),
   };
   return [inputsTool, generateTool] as ToolDefinition<TSchema, unknown>[];
@@ -275,6 +286,8 @@ export function simpleTool(
     annotations: ANNOTATIONS,
     executionMode: 'sequential',
     outputSchema: OUTPUT_SCHEMA,
+    renderCall: renderGenerateCall,
+    renderResult: renderGenerateResult,
     description:
       'Generates an image and returns the path of the saved file. ' +
       'To create: {"prompt":"a red fox in snow, watercolor"}. ' +
@@ -300,7 +313,7 @@ export function simpleTool(
         },
         signal,
         onUpdate,
-        ctx.cwd,
+        ctx,
       );
     },
   };

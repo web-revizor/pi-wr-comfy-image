@@ -526,7 +526,7 @@
   resolved "https://registry.yarnpkg.com/@earendil-works/pi-telemetry/-/pi-telemetry-1.7.0.tgz#c721e0f0c74709cd1da7769e35cf15417da478a5"
   integrity sha512-QZkngqktohuFZ2TZuJSXDuUntld4sCMW1tkUPaD4moMEX/z1lwcjycXnd9ChO9HNxm/Jfo+UTiC+N2hkAF9b0w==
 
-"@earendil-works/pi-tui@1.7.0":
+"@earendil-works/pi-tui@1.7.0", "@earendil-works/pi-tui@^1.7.0":
   version "1.7.0"
   resolved "https://registry.yarnpkg.com/@earendil-works/pi-tui/-/pi-tui-1.7.0.tgz#cb696c63f3fc2d3f30e9cf1a0eb1669fb6630be2"
   integrity sha512-C6vkUYGTeDdl/cMIbFOabSEPMRy9HuaUV76PS2BhvSmWifO5y8Rz8/LgFWqGIIFS7RMqu0gdeEpdXfH8jIp05g==

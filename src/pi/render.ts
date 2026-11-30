@@ -1,0 +1,111 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import type {
+  Theme,
+  ToolDefinition,
+  ToolRenderResultOptions,
+} from '@earendil-works/pi-coding-agent';
+import { type Component, Container, Image, Text } from '@earendil-works/pi-tui';
+import { type GenerateDetails } from './tools.js';
+
+const MIME: Record<string, string> = {
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.gif': 'image/gif',
+};
+const PROMPT_CHARS = 60;
+
+type RenderContext = Parameters<NonNullable<ToolDefinition['renderResult']>>[3];
+
+/** `<app>: <start of the prompt>`; `generate_image` calls have no app. */
+export function renderGenerateCall(
+  args: { workflow?: string; prompt?: string },
+  theme: Theme,
+  _context: RenderContext,
+): Component {
+  const prompt = args.prompt ?? '';
+  const short =
+    prompt.length > PROMPT_CHARS ? `${prompt.slice(0, PROMPT_CHARS)}…` : prompt;
+  return new Text(
+    `${theme.fg('accent', args.workflow ?? 'image')}: ${short}`,
+    0,
+    0,
+  );
+}
+
+interface RenderState {
+  /** Image components, built once per tool row: reading the files on every frame is wasteful. */
+  images?: { files: string[]; components: Component[] };
+}
+
+function images(
+  files: string[],
+  theme: Theme,
+  state: RenderState,
+): Component[] {
+  if (state.images?.files.join() === files.join())
+    return state.images.components;
+  const components = files.flatMap((file) => {
+    try {
+      return [
+        new Image(
+          readFileSync(file).toString('base64'),
+          MIME[path.extname(file).toLowerCase()] ?? 'image/png',
+          { fallbackColor: (s) => theme.fg('dim', s) },
+          { filename: path.basename(file), maxHeightCells: 20 },
+        ),
+      ];
+    } catch {
+      return [];
+    }
+  });
+  state.images = { files, components };
+  return components;
+}
+
+export function renderGenerateResult(
+  result: {
+    content: { type: string; text?: string }[];
+    details: GenerateDetails;
+  },
+  options: ToolRenderResultOptions,
+  theme: Theme,
+  context: RenderContext,
+): Component {
+  const { progress, outcome } = result.details;
+  if (options.isPartial) {
+    const text =
+      progress?.queuePosition !== undefined
+        ? `Waiting in ComfyUI's queue (${progress.queuePosition})`
+        : `Generating… ${progress?.seconds ?? 0} s`;
+    return new Text(theme.fg('muted', text), 0, 0);
+  }
+  if (context.isError || !outcome) {
+    const text = result.content.find((c) => c.type === 'text')?.text ?? '';
+    return new Text(theme.fg('error', text), 0, 0);
+  }
+  const seeds = Object.values(outcome.seeds);
+  const summary = [
+    outcome.width ? `${outcome.width}x${outcome.height}` : '',
+    seeds.length ? `seed ${seeds.join(', ')}` : '',
+    `${outcome.seconds} s`,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+  const lines = [
+    ...outcome.files.map((f) => theme.fg('accent', f)),
+    theme.fg('muted', summary),
+    ...outcome.notes.map((n) => theme.fg('warning', n)),
+  ].join('\n');
+  const container = new Container();
+  if (context.showImages) {
+    const state = context.state as RenderState;
+    for (const image of images(outcome.files, theme, state)) {
+      container.addChild(image);
+    }
+  }
+  container.addChild(new Text(lines, 0, 0));
+  return container;
+}

@@ -49,16 +49,18 @@
     "lint": "eslint src",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test": "tsx --test \"src/**/*.test.ts\"",
+    "test": "tsx --test --test-timeout=30000 \"src/**/*.test.ts\"",
     "verify": "yarn typecheck && yarn lint && yarn format:check && yarn test",
     "prepare": "yarn build"
   },
   "peerDependencies": {
     "@earendil-works/pi-coding-agent": "*",
+    "@earendil-works/pi-tui": "*",
     "typebox": "*"
   },
   "devDependencies": {
     "@earendil-works/pi-coding-agent": "^1.7.0",
+    "@earendil-works/pi-tui": "^1.7.0",
     "@eslint/js": "^10.0.1",
     "@types/node": "^24",
     "esbuild": "^0.28.2",

@@ -267,6 +267,41 @@ test('the description follows the workflow list, only when it changes', async ()
   );
 });
 
+test('an aborted run clears the status and cancels the job', async () => {
+  // A run that is never aborted fails after this instead of hanging.
+  writeConfig({ timeoutMs: 1500 });
+  const server = fakeComfy();
+  server.stuck = true;
+  const pi = await load(fakePi());
+  const statuses: (string | undefined)[] = [];
+  const controller = new AbortController();
+  const ctx = {
+    ...pi.ctx,
+    ui: {
+      ...pi.ctx.ui,
+      setStatus: (_key: string, text: string | undefined) => {
+        statuses.push(text);
+        if (text) controller.abort();
+      },
+    },
+  };
+  await assert.rejects(
+    pi.state.tools
+      .get('comfy_generate')
+      ?.execute(
+        '1',
+        { workflow: 'a', prompt: 'x' },
+        controller.signal,
+        undefined,
+        ctx,
+      ) ?? Promise.reject(new Error('no tool')),
+    /cancelled/,
+  );
+  assert.ok(statuses.length >= 2);
+  assert.equal(statuses.at(-1), undefined);
+  assert.ok(server.requests.some((r) => r.startsWith('POST /api/jobs/')));
+});
+
 test('generation runs one at a time and every guideline names its tool', async () => {
   const { state } = await load(fakePi());
   for (const name of ['comfy_generate', 'generate_image']) {
