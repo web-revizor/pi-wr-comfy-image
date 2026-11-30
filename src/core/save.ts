@@ -19,12 +19,16 @@ function writeNew(
   }
 }
 
-/** Writes the images as `<base>.<ext>`, numbered when several; never overwrites. */
+/**
+ * Writes the images as `<base>.<ext>`, numbered when several; never overwrites. Characters outside
+ * `[A-Za-z0-9._-]` in `base` become `_`, so a name like `remote:app` saves as a visible file on every OS.
+ */
 export function saveImages(
   dir: string,
   base: string,
   images: { data: string; mimeType: string }[],
 ): string[] {
+  base = base.replace(/[^A-Za-z0-9._-]/g, '_');
   mkdirSync(dir, { recursive: true });
   return images.map((img, n) => {
     const ext = img.mimeType.split('/')[1]?.replace('jpeg', 'jpg') ?? 'png';

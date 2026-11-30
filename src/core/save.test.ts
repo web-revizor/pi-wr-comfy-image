@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
@@ -31,6 +31,22 @@ test('several images of one run are numbered', () => {
       files.map((f) => path.basename(f)),
       ['a-1.png', 'a-2.png'],
     );
+  } finally {
+    rmSync(dir, { recursive: true });
+  }
+});
+
+test('characters a file name cannot hold become _', () => {
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'pi-comfy-save-'));
+  try {
+    const [file] = saveImages(dir, 'remote:app/x*?"<>|ї 1-20261130', [
+      png('one'),
+    ]);
+    assert.equal(
+      path.basename(file ?? ''),
+      'remote_app_x________1-20261130.png',
+    );
+    assert.deepEqual(readdirSync(dir), [path.basename(file ?? '')]);
   } finally {
     rmSync(dir, { recursive: true });
   }
