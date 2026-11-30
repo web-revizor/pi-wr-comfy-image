@@ -20,6 +20,7 @@ const config: Config = {
   exclude: [],
   timeoutMs: 5000,
   promptInput: {},
+  mode: 'full',
 };
 let n = 0;
 const core = () =>

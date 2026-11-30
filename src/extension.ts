@@ -7,7 +7,7 @@
  */
 import type { ExtensionAPI } from '@earendil-works/pi-coding-agent';
 import { Type } from 'typebox';
-import { saveSimple, type SimpleMode } from './core/config.js';
+import { saveConfig, type SimpleMode } from './core/config.js';
 import {
   type ComfyCore,
   createCore,
@@ -61,7 +61,7 @@ export default async function comfyImage(pi: ExtensionAPI): Promise<void> {
   let simple: SimpleMode | undefined;
   try {
     const config = loadConfig();
-    simple = config.simple;
+    simple = config.mode === 'simple' ? (config.simple ?? {}) : undefined;
     core = createCore(config);
   } catch (err) {
     console.error(`${LOG} ${message(err)} - tools not registered`);
@@ -295,7 +295,7 @@ export default async function comfyImage(pi: ExtensionAPI): Promise<void> {
     handler: async (args, ctx) => {
       try {
         if (args.trim() === 'off') {
-          saveSimple(undefined);
+          saveConfig({ mode: 'full' });
           ctx.ui.notify('Simple mode off. Run /reload to apply.', 'info');
           return;
         }
@@ -316,9 +316,9 @@ export default async function comfyImage(pi: ExtensionAPI): Promise<void> {
           ctx.ui.notify('Nothing picked, nothing changed.', 'info');
           return;
         }
-        saveSimple({
-          ...(text ? { text } : {}),
-          ...(edit ? { edit } : {}),
+        saveConfig({
+          mode: 'simple',
+          simple: { ...(text ? { text } : {}), ...(edit ? { edit } : {}) },
         });
         ctx.ui.notify('Simple mode on. Run /reload to apply.', 'info');
       } catch (err) {

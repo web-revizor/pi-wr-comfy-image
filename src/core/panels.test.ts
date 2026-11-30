@@ -17,6 +17,7 @@ const config: Config = {
   exclude: [],
   timeoutMs: 1000,
   promptInput: {},
+  mode: 'full',
 };
 
 test('child widgets of a dynamic combo resolve from their App Mode locator', () => {

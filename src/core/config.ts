@@ -17,27 +17,35 @@ export const CACHE_FILE = path.join(
   'wr-comfy-image.json',
 );
 
-const ConfigSchema = z.object({
-  /** ComfyUI server. */
-  url: z.url().default('http://127.0.0.1:8188'),
-  /** Workflows to leave out, as globs on the path under `workflows/`. */
-  exclude: z.array(z.string()).default([]),
-  /** How long one generation may take before the plugin stops waiting. */
-  timeoutMs: z.number().int().positive().default(600_000),
-  /** Per workflow: which input the prompt text goes to (`<nodeId>.<widget>`). */
-  promptInput: z.record(z.string(), z.string()).default({}),
-  /** When set, the agent gets only `generate_image`, running these workflows. */
-  simple: z
-    .object({ text: z.string().optional(), edit: z.string().optional() })
-    .optional(),
-});
+const ConfigSchema = z
+  .object({
+    /** ComfyUI server. */
+    url: z.url().default('http://127.0.0.1:8188'),
+    /** Workflows to leave out, as globs on the path under `workflows/`. */
+    exclude: z.array(z.string()).default([]),
+    /** How long one generation may take before the plugin stops waiting. */
+    timeoutMs: z.number().int().positive().default(600_000),
+    /** Per workflow: which input the prompt text goes to (`<nodeId>.<widget>`). */
+    promptInput: z.record(z.string(), z.string()).default({}),
+    /** Workflows the simple tool `generate_image` runs. */
+    simple: z
+      .object({ text: z.string().optional(), edit: z.string().optional() })
+      .optional(),
+    /** Which tools the agent gets; without it, `simple` when a `simple` block exists (its meaning before `mode`). */
+    mode: z.enum(['simple', 'full']).optional(),
+  })
+  .transform((c) => ({
+    ...c,
+    mode: c.mode ?? (c.simple ? ('simple' as const) : ('full' as const)),
+  }));
 
-export type Config = z.infer<typeof ConfigSchema>;
+export type Config = z.output<typeof ConfigSchema>;
 export type SimpleMode = NonNullable<Config['simple']>;
+export type Tier = Config['mode'];
 
-/** Sets or removes the `simple` block; every other setting stays as it is. */
-export function saveSimple(
-  simple: SimpleMode | undefined,
+/** Writes the given keys (`undefined` removes one); every other setting in the file stays as it is. */
+export function saveConfig(
+  patch: { mode?: Tier; simple?: SimpleMode | undefined },
   file = CONFIG_FILE,
 ): void {
   let raw: Record<string, unknown> = {};
@@ -46,8 +54,10 @@ export function saveSimple(
   } catch (err) {
     if ((err as NodeJS.ErrnoException).code !== 'ENOENT') throw err;
   }
-  if (simple) raw.simple = simple;
-  else delete raw.simple;
+  for (const [key, value] of Object.entries(patch)) {
+    if (value === undefined) delete raw[key];
+    else raw[key] = value;
+  }
   mkdirSync(path.dirname(file), { recursive: true });
   writeFileSync(file, `${JSON.stringify(raw, null, 2)}\n`);
 }

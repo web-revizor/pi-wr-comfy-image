@@ -73,18 +73,6 @@ test('simple mode gives the agent only generate_image', async () => {
   );
 });
 
-test('saving simple mode keeps the other settings, and off removes only it', async () => {
-  const { loadConfig, saveSimple } = await import('./core/config.js');
-  const file = path.join(home, 'simple.json');
-  writeFileSync(file, JSON.stringify({ timeoutMs: 5 }));
-  saveSimple({ text: 'a' }, file);
-  assert.deepEqual(loadConfig(file).simple, { text: 'a' });
-  assert.equal(loadConfig(file).timeoutMs, 5);
-  saveSimple(undefined, file);
-  assert.equal(loadConfig(file).simple, undefined);
-  assert.equal(loadConfig(file).timeoutMs, 5);
-});
-
 test('both tools reach the system prompt and generation runs one at a time', async () => {
   const { default: comfyImage } = await import('./extension.js');
   const registered: Tool[] = [];

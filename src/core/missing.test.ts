@@ -10,6 +10,7 @@ const config: Config = {
   exclude: [],
   timeoutMs: 1000,
   promptInput: {},
+  mode: 'full',
 };
 
 function withCheckpoint(name: string): ReturnType<typeof txt2img> {
