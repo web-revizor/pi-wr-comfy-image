@@ -96,6 +96,21 @@ test('progress reports the queue position while pending', async () => {
   assert.equal(asked, 3, 'the queue is not asked again once the job left it');
 });
 
+test('a failing queue check does not fail the run and starts the timeout', async () => {
+  const { client } = fakeClient(2);
+  let asked = 0;
+  client.queuePosition = () => {
+    asked++;
+    return Promise.reject(new Error('/queue -> HTTP 500'));
+  };
+  const result = await runWorkflow(client, entry, workflow(), info, [], {
+    timeoutMs: 5000,
+    pollMs: 1,
+  });
+  assert.equal(result.images.length, 1);
+  assert.equal(asked, 1, 'treated as started, not asked again');
+});
+
 test('the timeout starts when the job leaves the queue', async () => {
   const { client } = fakeClient(1000);
   const pendingUntil = Date.now() + 80;

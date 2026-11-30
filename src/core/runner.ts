@@ -165,7 +165,10 @@ export async function runWorkflow(
     }
     let queuePosition: number | undefined;
     if (deadline === undefined) {
-      queuePosition = await client.queuePosition(promptId);
+      // An unanswered /queue counts as started: the run goes on and its timeout starts.
+      queuePosition = await client
+        .queuePosition(promptId)
+        .catch(() => undefined);
       if (queuePosition === undefined) deadline = Date.now() + opts.timeoutMs;
     }
     if (deadline !== undefined && Date.now() > deadline) {
