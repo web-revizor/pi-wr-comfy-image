@@ -137,12 +137,13 @@ export function foldIntoParams(args: unknown, schema: TSchema): unknown {
   }
   if (!Object.keys(extra).length) return args;
   const params = out.params;
-  out.params = {
-    ...extra,
-    ...(params && typeof params === 'object' && !Array.isArray(params)
-      ? params
-      : {}),
-  };
+  // A params value that is not an object is left for pi's validation to report.
+  if (
+    params !== undefined &&
+    (!params || typeof params !== 'object' || Array.isArray(params))
+  )
+    return args;
+  out.params = { ...extra, ...params };
   return out;
 }
 

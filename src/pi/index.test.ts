@@ -317,6 +317,16 @@ test('workflow params passed beside params are moved into params', async () => {
   assert.equal(server.prompts[0]?.['4']?.inputs.seed, 42);
 });
 
+test('stray keys beside a params value that is not an object stay as they are', async () => {
+  fakeComfy();
+  const pi = await load(fakePi());
+  const tool = pi.state.tools.get('comfy_generate') as Tool & {
+    prepareArguments?: (args: unknown) => object;
+  };
+  const args = { workflow: 'a', prompt: 'x', params: 'seed=5', seed: 7 };
+  assert.deepEqual(tool.prepareArguments?.(args), args);
+});
+
 test('an aborted run clears the status and cancels the job', async () => {
   // A run that is never aborted fails after this instead of hanging.
   writeConfig({ timeoutMs: 1500 });
