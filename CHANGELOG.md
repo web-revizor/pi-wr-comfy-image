@@ -27,7 +27,10 @@
   saved as a visible file on Windows too.
 - Workflow names in the `/comfy-simple` picker and the plugin's notices are shown without terminal control sequences.
 - A ComfyUI request that does not answer within 60 s fails, and Esc stops a generation even while a request is still
-  waiting for ComfyUI.
+  waiting for ComfyUI, including while it reads the workflow list.
+- A generation that fails after reaching ComfyUI (for example when ComfyUI stops answering) is taken off ComfyUI, so a
+  retry does not run a second copy. A job that only runs longer than `timeoutMs` keeps running and saves its image in
+  ComfyUI.
 
 ### Removed
 

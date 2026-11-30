@@ -69,22 +69,32 @@ export class ComfyClient {
     return res;
   }
 
-  async objectInfo(): Promise<ObjectInfo> {
-    return (await (await this.request('/object_info')).json()) as ObjectInfo;
+  async objectInfo(signal?: AbortSignal): Promise<ObjectInfo> {
+    const res = await this.request('/object_info', undefined, signal);
+    return (await res.json()) as ObjectInfo;
   }
 
   /** Workflow files under `user/default/workflows`, relative paths with `/`. */
-  async listWorkflows(): Promise<{ path: string; modified: number }[]> {
+  async listWorkflows(
+    signal?: AbortSignal,
+  ): Promise<{ path: string; modified: number }[]> {
     const res = await this.request(
       '/api/userdata?dir=workflows&recurse=true&full_info=true',
+      undefined,
+      signal,
     );
     const list = (await res.json()) as { path: string; modified: number }[];
     return list.map((f) => ({ ...f, path: f.path.replaceAll('\\', '/') }));
   }
 
-  async readWorkflow(relPath: string): Promise<UiWorkflow> {
+  async readWorkflow(
+    relPath: string,
+    signal?: AbortSignal,
+  ): Promise<UiWorkflow> {
     const res = await this.request(
       `/api/userdata/${encodeURIComponent(`workflows/${relPath}`)}`,
+      undefined,
+      signal,
     );
     return (await res.json()) as UiWorkflow;
   }

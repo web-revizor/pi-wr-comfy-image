@@ -122,17 +122,18 @@ export interface Catalog {
   info: ObjectInfo;
 }
 
-/** Reads every App Mode image workflow from ComfyUI. Throws when it is down. */
+/** Reads every App Mode image workflow from ComfyUI. Throws when it is down or `signal` fires. */
 export async function buildCatalog(
   client: ComfyClient,
   config: Config,
+  signal?: AbortSignal,
 ): Promise<Catalog> {
-  const info = await client.objectInfo();
-  const files = selectFiles(await client.listWorkflows(), config.exclude);
+  const info = await client.objectInfo(signal);
+  const files = selectFiles(await client.listWorkflows(signal), config.exclude);
   const entries: CatalogEntry[] = [];
   const workflows = new Map<string, UiWorkflow>();
   for (const f of files) {
-    const workflow = await client.readWorkflow(f.path);
+    const workflow = await client.readWorkflow(f.path, signal);
     if (!isImageApp(workflow, info)) continue;
     const entry = catalogEntry(f.path, f.modified, workflow, info, config);
     entries.push(entry);

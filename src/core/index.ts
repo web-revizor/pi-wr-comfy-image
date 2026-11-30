@@ -180,8 +180,8 @@ export function createCore(
 
   const ids = (): string => entries.map((e) => e.id).join(', ') || 'none yet';
 
-  const refresh = async (): Promise<AppSummary[]> => {
-    catalog = await buildCatalog(client, config);
+  const refresh = async (signal?: AbortSignal): Promise<AppSummary[]> => {
+    catalog = await buildCatalog(client, config, signal);
     entries = catalog.entries;
     writeCache(cacheFile, entries);
     return entries.map(summary);
@@ -204,9 +204,12 @@ export function createCore(
     return ends.length === 1 ? { id: ends[0], several: [] } : { several: ends };
   };
 
-  const resolveApp = async (name: string): Promise<string> => {
+  const resolveApp = async (
+    name: string,
+    signal?: AbortSignal,
+  ): Promise<string> => {
     // An app added after startup is not in the catalog yet.
-    if (!catalog || !match(name).id) await refresh();
+    if (!catalog || !match(name).id) await refresh(signal);
     const { id, several } = match(name);
     if (id) return id;
     throw new ParamsError(
@@ -225,7 +228,7 @@ export function createCore(
     if (!current || !cached)
       throw new ParamsError(`No ComfyUI workflow "${req.app}".`);
     // The app may have been edited in ComfyUI since the catalog was read.
-    const workflow = await client.readWorkflow(cached.file);
+    const workflow = await client.readWorkflow(cached.file, o.signal);
     const entry = catalogEntry(
       cached.file,
       cached.modified,
@@ -288,7 +291,7 @@ export function createCore(
   };
 
   return {
-    refresh,
+    refresh: () => refresh(),
     apps,
     cachedApps: () => entries.map(summary),
     async describe(app, verbose) {
@@ -314,7 +317,7 @@ export function createCore(
         .join('\n\n');
     },
     async generate(req, o) {
-      const app = await resolveApp(req.app);
+      const app = await resolveApp(req.app, o.signal);
       failures.check(app);
       try {
         const outcome = await run({ ...req, app }, o);

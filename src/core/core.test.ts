@@ -200,6 +200,62 @@ test('describe lists every app, or one, or says which exist', async () => {
   );
 });
 
+/** ComfyUI that never answers requests whose path ends with `stall`; like real fetch, they end only on their signal. */
+function stalling(stall: string): void {
+  const fake = globalThis.fetch;
+  globalThis.fetch = ((input: string, init?: RequestInit) =>
+    new URL(String(input)).pathname.endsWith(stall)
+      ? new Promise((_resolve, reject) => {
+          init?.signal?.addEventListener('abort', () =>
+            reject(init.signal?.reason as Error),
+          );
+        })
+      : fake(input, init)) as typeof fetch;
+}
+
+const settlesWithin = (run: Promise<unknown>, ms: number): Promise<string> =>
+  Promise.race([
+    run.then(
+      () => 'resolved',
+      () => 'rejected',
+    ),
+    new Promise<string>((r) =>
+      setTimeout(() => r(`still waiting after ${ms} ms`), ms),
+    ),
+  ]);
+
+test('Esc ends a generation that is still reading the workflow list or the workflow', async () => {
+  fakeComfy();
+  stalling('/object_info');
+  const controller = new AbortController();
+  setTimeout(() => controller.abort(), 20);
+  assert.equal(
+    await settlesWithin(
+      core().generate(
+        { app: 'a', prompt: 'x' },
+        { cwd: tmp, signal: controller.signal },
+      ),
+      500,
+    ),
+    'rejected',
+  );
+
+  // The catalog is read; the run reads the workflow file again.
+  fakeComfy();
+  const c = core();
+  await c.refresh();
+  stalling('a.app.json');
+  const again = new AbortController();
+  setTimeout(() => again.abort(), 20);
+  assert.equal(
+    await settlesWithin(
+      c.generate({ app: 'a', prompt: 'x' }, { cwd: tmp, signal: again.signal }),
+      500,
+    ),
+    'rejected',
+  );
+});
+
 test('input images are read only from inside the project', async () => {
   const wf = txt2img();
   wf.nodes.push({ id: 40, type: 'LoadImage', widgets_values: ['in.png'] });
