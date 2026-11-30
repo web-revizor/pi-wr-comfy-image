@@ -1,8 +1,8 @@
 // Prints the one-line workflow summaries the comfy_generate description carries. Local only.
-import { buildCatalog } from '../src/catalog.js';
-import { summaryLine } from '../src/appInputs.js';
-import { ComfyClient } from '../src/comfy/client.js';
-import { loadConfig } from '../src/config.js';
+import { buildCatalog } from '../src/core/catalog.js';
+import { summaryLine } from '../src/core/appInputs.js';
+import { ComfyClient } from '../src/core/comfy/client.js';
+import { loadConfig } from '../src/core/config.js';
 
 const config = loadConfig();
 const { entries } = await buildCatalog(new ComfyClient(config.url), config);

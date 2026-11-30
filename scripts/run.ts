@@ -9,11 +9,11 @@
 import { spawn } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { buildCatalog } from '../src/catalog.js';
-import { ComfyClient } from '../src/comfy/client.js';
-import { loadConfig } from '../src/config.js';
-import { type InputBlock } from '../src/params.js';
-import { runWorkflow } from '../src/runner.js';
+import { buildCatalog } from '../src/core/catalog.js';
+import { ComfyClient } from '../src/core/comfy/client.js';
+import { loadConfig } from '../src/core/config.js';
+import { type InputBlock } from '../src/core/params.js';
+import { runWorkflow } from '../src/core/runner.js';
 
 const flags = process.argv.slice(2).filter((a) => a.startsWith('--'));
 const args = process.argv.slice(2).filter((a) => !a.startsWith('--'));

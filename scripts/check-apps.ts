@@ -3,12 +3,12 @@
 // does not offer (models not installed, renamed options) and param names or
 // short choices ("i2i" of "i2i — repaint") that are not plain ASCII.
 // Exit code 1 when anything is found.
-import { shortChoice } from '../src/appInputs.js';
-import { buildCatalog } from '../src/catalog.js';
-import { ComfyClient } from '../src/comfy/client.js';
-import { inputSpec } from '../src/comfy/objectInfo.js';
-import { loadConfig } from '../src/config.js';
-import { toApiPrompt } from '../src/convert/toApiPrompt.js';
+import { shortChoice } from '../src/core/appInputs.js';
+import { buildCatalog } from '../src/core/catalog.js';
+import { ComfyClient } from '../src/core/comfy/client.js';
+import { inputSpec } from '../src/core/comfy/objectInfo.js';
+import { loadConfig } from '../src/core/config.js';
+import { toApiPrompt } from '../src/core/convert/toApiPrompt.js';
 
 const NON_ASCII = /[^\x20-\x7e]/;
 

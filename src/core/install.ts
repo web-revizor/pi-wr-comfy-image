@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { APP_SUFFIX } from './catalog.js';
@@ -8,10 +8,21 @@ import { type ObjectInfo, type UiWorkflow } from './comfy/types.js';
 /** Folder under ComfyUI's `workflows/` the bundled workflows are copied to. */
 export const INSTALL_DIR = 'pi-wr-comfy-image';
 
-/** The package's `workflows/` folder, next to `dist/` and `src/`. */
-export const BUNDLED_DIR = fileURLToPath(
-  new URL('../workflows/', import.meta.url),
+/** The package's `workflows/` folder: the bundle runs from `dist/`, the sources from `src/core/`. */
+export const BUNDLED_DIR = packageWorkflows(
+  path.dirname(fileURLToPath(import.meta.url)),
 );
+
+function packageWorkflows(from: string): string {
+  for (let dir = from; ; dir = path.dirname(dir)) {
+    if (existsSync(path.join(dir, 'package.json'))) {
+      return path.join(dir, 'workflows');
+    }
+    if (path.dirname(dir) === dir) {
+      throw new Error(`no package.json above ${from}`);
+    }
+  }
+}
 
 /** A model file a workflow loads that the server does not have. */
 export interface MissingModel {

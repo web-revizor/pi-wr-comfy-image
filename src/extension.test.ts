@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { after, test } from 'node:test';
-import { info, txt2img } from './testing/fixtures.js';
+import { info, txt2img } from './core/testing/fixtures.js';
 
 interface Tool {
   name: string;
@@ -57,7 +57,7 @@ test('the tool description follows the workflow list, only when it changes', asy
 });
 
 test('simple mode gives the agent only generate_image', async () => {
-  const { CONFIG_FILE } = await import('./config.js');
+  const { CONFIG_FILE } = await import('./core/config.js');
   mkdirSync(path.dirname(CONFIG_FILE), { recursive: true });
   writeFileSync(CONFIG_FILE, JSON.stringify({ simple: { text: 'a' } }));
   const { default: comfyImage } = await import('./extension.js');
@@ -74,7 +74,7 @@ test('simple mode gives the agent only generate_image', async () => {
 });
 
 test('saving simple mode keeps the other settings, and off removes only it', async () => {
-  const { loadConfig, saveSimple } = await import('./config.js');
+  const { loadConfig, saveSimple } = await import('./core/config.js');
   const file = path.join(home, 'simple.json');
   writeFileSync(file, JSON.stringify({ timeoutMs: 5 }));
   saveSimple({ text: 'a' }, file);

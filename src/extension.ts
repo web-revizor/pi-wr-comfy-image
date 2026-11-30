@@ -9,7 +9,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import type { ExtensionAPI } from '@earendil-works/pi-coding-agent';
 import { Type } from 'typebox';
-import { describeInputs, summaryLine } from './appInputs.js';
+import { describeInputs, summaryLine } from './core/appInputs.js';
 import {
   buildCatalog,
   type Catalog,
@@ -17,8 +17,8 @@ import {
   type CatalogEntry,
   readCache,
   writeCache,
-} from './catalog.js';
-import { ComfyClient } from './comfy/client.js';
+} from './core/catalog.js';
+import { ComfyClient } from './core/comfy/client.js';
 import {
   CACHE_FILE,
   type Config,
@@ -26,12 +26,12 @@ import {
   loadConfig,
   saveSimple,
   type SimpleMode,
-} from './config.js';
-import { FailureGuard } from './guard.js';
-import { INSTALL_DIR, installWorkflows } from './install.js';
-import { type InputBlock, ParamsError } from './params.js';
-import { runWorkflow } from './runner.js';
-import { saveImages } from './save.js';
+} from './core/config.js';
+import { FailureGuard } from './core/guard.js';
+import { INSTALL_DIR, installWorkflows } from './core/install.js';
+import { type InputBlock, ParamsError } from './core/params.js';
+import { runWorkflow } from './core/runner.js';
+import { saveImages } from './core/save.js';
 
 const LOG = '[wr-comfy-image]';
 

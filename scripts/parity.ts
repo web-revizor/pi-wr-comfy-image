@@ -3,12 +3,12 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { isDeepStrictEqual } from 'node:util';
 import path from 'node:path';
-import { toApiPrompt } from '../src/convert/toApiPrompt.js';
+import { toApiPrompt } from '../src/core/convert/toApiPrompt.js';
 import {
   type ApiPrompt,
   type ObjectInfo,
   type UiWorkflow,
-} from '../src/comfy/types.js';
+} from '../src/core/comfy/types.js';
 
 const dir = path.resolve('test-results/reference');
 const base = process.env.COMFY_URL ?? 'http://127.0.0.1:8188';

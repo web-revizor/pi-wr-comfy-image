@@ -34,6 +34,23 @@ export default tseslint.config(
     },
   },
   {
+    // The core knows nothing about pi: everything pi-specific lives in src/pi/.
+    files: ['src/core/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['@earendil-works/*', 'typebox', 'typebox/*'],
+              message: 'src/core must not depend on pi.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     files: ['**/*.test.ts'],
     rules: { '@typescript-eslint/no-floating-promises': 'off' },
   },

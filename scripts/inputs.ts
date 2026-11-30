@@ -1,8 +1,12 @@
 // Prints the App Mode inputs of the reference workflows. Local only.
 import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
-import { appInputs, describeInputs, promptInput } from '../src/appInputs.js';
-import { type ObjectInfo, type UiWorkflow } from '../src/comfy/types.js';
+import {
+  appInputs,
+  describeInputs,
+  promptInput,
+} from '../src/core/appInputs.js';
+import { type ObjectInfo, type UiWorkflow } from '../src/core/comfy/types.js';
 const info = (await (
   await fetch('http://127.0.0.1:8188/object_info')
 ).json()) as ObjectInfo;
