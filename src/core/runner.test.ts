@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { type CatalogEntry } from './catalog.js';
-import { type ComfyClient, type HistoryEntry } from './comfy/client.js';
+import {
+  type ComfyClient,
+  ComfyRequestError,
+  ComfyUnavailable,
+  type HistoryEntry,
+} from './comfy/client.js';
 import { runWorkflow } from './runner.js';
 import { info, txt2img } from './testing/fixtures.js';
 
@@ -194,6 +199,89 @@ test('a job that cannot be taken out of the queue says so', async () => {
     }),
     /still in ComfyUI's queue after 0 s - could not remove prompt \S+ from the queue: HTTP 500/,
   );
+});
+
+/** A client whose cancel calls are recorded, with the id of the job it accepted. */
+function cancelRecorder(): {
+  client: ComfyClient;
+  cancelled: string[];
+  queued: () => string;
+} {
+  const { client } = fakeClient(1_000_000);
+  const cancelled: string[] = [];
+  let queuedId = '';
+  client.queuePrompt = (_p: unknown, id: string) => {
+    queuedId = id;
+    return Promise.resolve();
+  };
+  client.cancel = (id: string) => {
+    cancelled.push(id);
+    return Promise.resolve();
+  };
+  return { client, cancelled, queued: () => queuedId };
+}
+
+test('a job given up after a failed request is cancelled on the server', async () => {
+  const r = cancelRecorder();
+  r.client.history = () =>
+    Promise.reject(new ComfyUnavailable('did not answer within 60 s'));
+  await assert.rejects(
+    runWorkflow(r.client, entry, workflow(), info, [], {
+      timeoutMs: 1000,
+      pollMs: 5,
+    }),
+    /did not answer/,
+  );
+  assert.deepEqual(r.cancelled, [r.queued()]);
+
+  const s = cancelRecorder();
+  const send = s.client.queuePrompt.bind(s.client);
+  s.client.queuePrompt = async (p, id) => {
+    await send(p, id);
+    throw new ComfyUnavailable('did not answer within 60 s');
+  };
+  await assert.rejects(
+    runWorkflow(s.client, entry, workflow(), info, [], {
+      timeoutMs: 1000,
+      pollMs: 5,
+    }),
+  );
+  assert.deepEqual(s.cancelled, [s.queued()]);
+});
+
+test('a job the server refused, finished or still runs past timeoutMs is not cancelled', async () => {
+  const refused = cancelRecorder();
+  refused.client.queuePrompt = () =>
+    Promise.reject(new ComfyRequestError('/prompt -> HTTP 400', 400, {}));
+  await assert.rejects(
+    runWorkflow(refused.client, entry, workflow(), info, [], {
+      timeoutMs: 1000,
+      pollMs: 5,
+    }),
+  );
+  assert.deepEqual(refused.cancelled, []);
+
+  const failed = cancelRecorder();
+  failed.client.history = () =>
+    Promise.resolve({ status: { status_str: 'error', completed: false } });
+  await assert.rejects(
+    runWorkflow(failed.client, entry, workflow(), info, [], {
+      timeoutMs: 1000,
+      pollMs: 5,
+    }),
+    /execution failed/,
+  );
+  assert.deepEqual(failed.cancelled, []);
+
+  const slow = cancelRecorder();
+  await assert.rejects(
+    runWorkflow(slow.client, entry, workflow(), info, [], {
+      timeoutMs: 20,
+      pollMs: 5,
+    }),
+    /no result after 0 s - ComfyUI keeps prompt/,
+  );
+  assert.deepEqual(slow.cancelled, []);
 });
 
 test('waiting leaves no abort listeners behind', async () => {

@@ -170,8 +170,13 @@ export async function runWorkflow(
   const signal = opts.signal;
   const step = <T>(request: Promise<T>): Promise<T> =>
     abortable(request, signal);
-  /** Set before the job is sent: an abort during the send may still leave it queued. */
-  let queued: string | undefined;
+  /** The job sent to ComfyUI, for the cancel message. */
+  let sent: string | undefined;
+  /**
+   * Set before the job is sent (a send that fails without an answer may still have queued it) and cleared once ComfyUI
+   * refused it, finished it or keeps it on purpose: a run that fails while it is set takes the job off the server.
+   */
+  let live: string | undefined;
   try {
     for (const image of params.images) {
       const name = await step(
@@ -188,10 +193,11 @@ export async function runWorkflow(
 
     const apiPrompt = toApiPrompt(workflow, info, params.values);
     const promptId = randomUUID();
-    queued = promptId;
+    sent = live = promptId;
     try {
       await step(client.queuePrompt(apiPrompt, promptId, signal));
     } catch (err) {
+      if (err instanceof ComfyRequestError) live = undefined;
       if (err instanceof ComfyRequestError && err.status === 400) {
         throw new RunError(formatNodeErrors(err.body, apiPrompt));
       }
@@ -217,6 +223,7 @@ export async function runWorkflow(
           opts.queueTimeoutMs !== undefined &&
           Date.now() - started > opts.queueTimeoutMs
         ) {
+          live = undefined;
           const failed = await client.cancel(promptId).then(
             () => undefined,
             (err: unknown) =>
@@ -231,6 +238,8 @@ export async function runWorkflow(
         }
       }
       if (deadline !== undefined && Date.now() > deadline) {
+        // A slow job is left running: its image still lands in ComfyUI's output.
+        live = undefined;
         throw new RunError(
           `no result after ${Math.round(opts.timeoutMs / 1000)} s - ComfyUI keeps prompt ${promptId}`,
         );
@@ -239,6 +248,7 @@ export async function runWorkflow(
       const failure = entryNow
         ? executionError(entryNow, apiPrompt)
         : undefined;
+      if (failure || entryNow?.status?.completed) live = undefined;
       if (failure) throw new RunError(failure);
       if (entryNow?.status?.completed) {
         done = entryNow;
@@ -281,8 +291,8 @@ export async function runWorkflow(
       seconds: Math.round((Date.now() - started) / 100) / 10,
     };
   } catch (err) {
+    if (live) await client.cancel(live).catch(() => undefined);
     if (!(err instanceof Aborted)) throw err;
-    if (queued) await client.cancel(queued).catch(() => undefined);
-    throw new RunError(queued ? `cancelled (prompt ${queued})` : 'cancelled');
+    throw new RunError(sent ? `cancelled (prompt ${sent})` : 'cancelled');
   }
 }

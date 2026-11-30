@@ -26,6 +26,8 @@ export interface HistoryEntry {
 
 /** How long one HTTP request may take: covers an image upload or download from a remote server. */
 export const REQUEST_TIMEOUT_MS = 60_000;
+/** Cancel runs while the run is failing, often because ComfyUI stopped answering: it waits less. */
+const CANCEL_TIMEOUT_MS = 10_000;
 
 /** The ComfyUI HTTP API, as far as this package uses it. */
 export class ComfyClient {
@@ -39,8 +41,9 @@ export class ComfyClient {
     pathname: string,
     init?: RequestInit,
     signal?: AbortSignal,
+    timeoutMs = this.requestTimeoutMs,
   ): Promise<Response> {
-    const timeout = AbortSignal.timeout(this.requestTimeoutMs);
+    const timeout = AbortSignal.timeout(timeoutMs);
     let res: Response;
     try {
       res = await fetch(`${this.baseUrl.replace(/\/+$/, '')}${pathname}`, {
@@ -51,7 +54,7 @@ export class ComfyClient {
       if (signal?.aborted) throw err;
       throw new ComfyUnavailable(
         timeout.aborted
-          ? `ComfyUI at ${this.baseUrl} did not answer within ${Math.round(this.requestTimeoutMs / 1000)} s`
+          ? `ComfyUI at ${this.baseUrl} did not answer within ${Math.round(timeoutMs / 1000)} s`
           : `ComfyUI at ${this.baseUrl} is not responding - start it`,
       );
     }
@@ -189,6 +192,11 @@ export class ComfyClient {
 
   /** Dequeues or interrupts this one job only; a finished id is a no-op. */
   async cancel(promptId: string): Promise<void> {
-    await this.request(`/api/jobs/${promptId}/cancel`, { method: 'POST' });
+    await this.request(
+      `/api/jobs/${promptId}/cancel`,
+      { method: 'POST' },
+      undefined,
+      Math.min(this.requestTimeoutMs, CANCEL_TIMEOUT_MS),
+    );
   }
 }
