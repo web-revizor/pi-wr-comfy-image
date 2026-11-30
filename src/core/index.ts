@@ -172,22 +172,35 @@ export function createCore(
     }
   };
 
-  const noSuchApp = (name: string): string => {
-    const close = entries.filter((e) => e.id.endsWith(`/${name}`));
-    return close.length === 1
-      ? `No ComfyUI workflow "${name}". Did you mean "${close[0]?.id}"? Use the full name.`
-      : `No ComfyUI workflow "${name}". Use one of these names exactly: ${ids()}`;
+  /** The full name, or the one app whose name ends with `/<name>`; models often drop the folder. */
+  const match = (name: string): { id?: string; several: string[] } => {
+    if (entries.some((e) => e.id === name)) return { id: name, several: [] };
+    const ends = entries
+      .filter((e) => e.id.endsWith(`/${name}`))
+      .map((e) => e.id);
+    return ends.length === 1 ? { id: ends[0], several: [] } : { several: ends };
+  };
+
+  const resolveApp = async (name: string): Promise<string> => {
+    // An app added after startup is not in the catalog yet.
+    if (!catalog || !match(name).id) await refresh();
+    const { id, several } = match(name);
+    if (id) return id;
+    throw new ParamsError(
+      several.length
+        ? `"${name}" matches several ComfyUI workflows: ${several.map((s) => `"${s}"`).join(', ')}. Use the full name.`
+        : `No ComfyUI workflow "${name}". Use one of these names exactly: ${ids()}`,
+    );
   };
 
   const run = async (
     req: GenerateRequest,
     o: GenerateOptions,
   ): Promise<GenerateOutcome> => {
-    // An app added after startup is not in the catalog yet.
-    if (!catalog || !entries.some((e) => e.id === req.app)) await refresh();
     const current = catalog;
     const cached = entries.find((e) => e.id === req.app);
-    if (!current || !cached) throw new ParamsError(noSuchApp(req.app));
+    if (!current || !cached)
+      throw new ParamsError(`No ComfyUI workflow "${req.app}".`);
     // The app may have been edited in ComfyUI since the catalog was read.
     const workflow = await client.readWorkflow(cached.file);
     const entry = catalogEntry(
@@ -254,7 +267,8 @@ export function createCore(
     cachedApps: () => entries.map(summary),
     async describe(app, verbose) {
       await apps();
-      const list = app ? entries.filter((e) => e.id === app) : entries;
+      const id = app === undefined ? undefined : match(app).id;
+      const list = app ? entries.filter((e) => e.id === id) : entries;
       if (!list.length) {
         return (
           `No ComfyUI workflow${app ? ` "${app}"` : 's'}. ` +
@@ -274,15 +288,17 @@ export function createCore(
         .join('\n\n');
     },
     async generate(req, o) {
-      failures.check(req.app);
+      const app = await resolveApp(req.app);
+      failures.check(app);
       try {
-        const outcome = await run(req, o);
-        failures.succeed(req.app);
+        const outcome = await run({ ...req, app }, o);
+        if (app !== req.app) outcome.notes.unshift(`ran workflow "${app}"`);
+        failures.succeed(app);
         return outcome;
       } catch (err) {
         // A wrong param is answered with its fix; only real failures count.
         if (err instanceof ParamsError || o.signal?.aborted) throw err;
-        failures.fail(req.app, message(err));
+        failures.fail(app, message(err));
         throw new Error(
           `${message(err)}\nDo not change other params to get around this. If it fails again, tell the user.`,
           { cause: err },

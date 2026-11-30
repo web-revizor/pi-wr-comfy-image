@@ -2,14 +2,14 @@
 
 `comfy_generate` takes these arguments:
 
-| Argument       | Goes to                                                                                               |
-| -------------- | ----------------------------------------------------------------------------------------------------- |
-| `workflow`     | the workflow name (path under ComfyUI's `workflows/` without `.app.json`)                             |
-| `prompt`       | the prompt input — the first multi-line text input App Mode exposes, or `promptInput` from the config |
-| `images`       | input image files for the `LoadImage` inputs, in App Mode order (see below)                           |
-| `aspect_ratio` | `"W:H"`, e.g. `"16:9"`: the workflow's own aspect input (see [Size](#size))                           |
-| `size`         | `"1K"`, `"2K"` or `"4K"`: the workflow's own size input (see [Size](#size))                           |
-| `params`       | any other input App Mode exposes, by name                                                             |
+| Argument       | Goes to                                                                                                                                  |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `workflow`     | the workflow name (path under ComfyUI's `workflows/` without `.app.json`); a name without its folder works when only one workflow has it |
+| `prompt`       | the prompt input — the first multi-line text input App Mode exposes, or `promptInput` from the config                                    |
+| `images`       | input image files for the `LoadImage` inputs, in App Mode order (see below)                                                              |
+| `aspect_ratio` | `"W:H"`, e.g. `"16:9"`: the workflow's own aspect input (see [Size](#size))                                                              |
+| `size`         | `"1K"`, `"2K"` or `"4K"`: the workflow's own size input (see [Size](#size))                                                              |
+| `params`       | any other input App Mode exposes, by name                                                                                                |
 
 `images` takes paths relative to the project or absolute; png, jpg, webp or gif. More images than the workflow has
 image inputs are refused; an image input you do not fill keeps the file saved in the workflow (`example.png` in the

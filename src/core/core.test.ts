@@ -79,12 +79,44 @@ test('two real failures block the app', async () => {
   await assert.rejects(run(), /^Error: Stop\. Tell the user:/);
 });
 
-test('an unknown app names the close match', async () => {
+test('a short name runs the one app it matches, and says which', async () => {
   fakeComfy({ 'folder/a.app.json': txt2img() });
+  const outcome = await core().generate(
+    { app: 'a', prompt: 'x' },
+    { cwd: tmp },
+  );
+  assert.equal(outcome.app, 'folder/a');
+  assert.ok(path.basename(outcome.files[0] ?? '').startsWith('folder_a-'));
+  assert.deepEqual(outcome.notes, ['ran workflow "folder/a"']);
+});
+
+test('a short name matching several apps is refused with all of them', async () => {
+  fakeComfy({ 'x/a.app.json': txt2img(), 'y/a.app.json': txt2img() });
   await assert.rejects(
     core().generate({ app: 'a' }, { cwd: tmp }),
     (err: Error) =>
-      err instanceof ParamsError && err.message.includes('"folder/a"'),
+      err instanceof ParamsError &&
+      err.message.includes('"x/a"') &&
+      err.message.includes('"y/a"'),
+  );
+});
+
+test('describe takes a short name too', async () => {
+  fakeComfy({ 'folder/a.app.json': txt2img() });
+  assert.match(await core().describe('a'), /^folder\/a/);
+});
+
+test('failures of a short name count against the app it ran', async () => {
+  const server = fakeComfy({ 'folder/a.app.json': txt2img() });
+  server.promptStatus = 500;
+  const c = core();
+  await assert.rejects(c.generate({ app: 'a', prompt: 'x' }, { cwd: tmp }));
+  await assert.rejects(
+    c.generate({ app: 'folder/a', prompt: 'x' }, { cwd: tmp }),
+  );
+  await assert.rejects(
+    c.generate({ app: 'a', prompt: 'x' }, { cwd: tmp }),
+    /^Error: Stop\./,
   );
 });
 

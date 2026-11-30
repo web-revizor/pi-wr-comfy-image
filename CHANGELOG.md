@@ -11,6 +11,8 @@
 - The generated image shows in pi's terminal under the call, and the footer shows the job's place in ComfyUI's queue.
 - In codemode scripts `comfy_generate` returns the file paths, seeds, image size and notes as an object.
 - The reply gives the size of the saved image.
+- A workflow name without its folder (`qwen21_t2i`) runs the one workflow it matches; the reply says which.
+- Workflow params written beside `params` (`"seed": 42`) are used instead of being dropped.
 
 ### Changed
 
