@@ -7,7 +7,7 @@
     "_meta": {
       "title": "Load Image",
       "cnr_id": "comfy-core",
-      "ver": "0.44.2"
+      "ver": "0.46.4"
     }
   },
   "2": {
@@ -44,7 +44,7 @@
     "_meta": {
       "title": "Save Image",
       "cnr_id": "comfy-core",
-      "ver": "0.44.2"
+      "ver": "0.46.4"
     }
   }
 }

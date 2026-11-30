@@ -1,5 +1,5 @@
 {
-  "id": "d648ef01-544b-4319-b2e2-524c7de18b4f",
+  "id": "b665c0e3-e6d8-4512-9358-48769d93f7b7",
   "revision": 0,
   "last_node_id": 4,
   "last_link_id": 3,
@@ -57,7 +57,7 @@
       ],
       "properties": {
         "cnr_id": "comfy-core",
-        "ver": "0.44.2",
+        "ver": "0.46.4",
         "Node name for S&R": "LoadImage"
       },
       "widgets_values": [
@@ -103,7 +103,7 @@
       ],
       "properties": {
         "cnr_id": "comfy-core",
-        "ver": "0.44.2",
+        "ver": "0.46.4",
         "Node name for S&R": "ImageInvert"
       }
     },
@@ -148,7 +148,7 @@
       ],
       "properties": {
         "cnr_id": "comfy-core",
-        "ver": "0.44.2"
+        "ver": "0.46.4"
       },
       "widgets_values": [
         "pi-custom-test/two_outputs_a"
@@ -198,7 +198,7 @@
       ],
       "properties": {
         "cnr_id": "comfy-core",
-        "ver": "0.44.2"
+        "ver": "0.46.4"
       },
       "widgets_values": [
         "pi-custom-test/two_outputs_b"

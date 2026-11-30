@@ -1,5 +1,5 @@
 {
-  "id": "e59b59c5-11c3-4862-ab51-25fe3049261e",
+  "id": "090f32ab-2483-4c19-b30b-2e15e7321e2e",
   "revision": 0,
   "last_node_id": 3,
   "last_link_id": 2,
@@ -56,7 +56,7 @@
       ],
       "properties": {
         "cnr_id": "comfy-core",
-        "ver": "0.44.2",
+        "ver": "0.46.4",
         "Node name for S&R": "LoadImage"
       },
       "widgets_values": [
@@ -294,7 +294,7 @@
       ],
       "properties": {
         "cnr_id": "comfy-core",
-        "ver": "0.44.2"
+        "ver": "0.46.4"
       },
       "widgets_values": [
         "pi-custom-test/third_party"

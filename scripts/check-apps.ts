@@ -3,16 +3,21 @@
 // does not offer (models not installed, renamed options) and param names or
 // short choices ("i2i" of "i2i — repaint") that are not plain ASCII.
 // Exit code 1 when anything is found.
+// --size also prints what aspect_ratio / size can set in each app (information, not a problem).
+// Usage: npx tsx scripts/check-apps.ts [--size] [workflow]
 import { shortChoice } from '../src/core/appInputs.js';
 import { buildCatalog } from '../src/core/catalog.js';
 import { ComfyClient } from '../src/core/comfy/client.js';
 import { inputSpec } from '../src/core/comfy/objectInfo.js';
 import { loadConfig } from '../src/core/config.js';
 import { toApiPrompt } from '../src/core/convert/toApiPrompt.js';
+import { aspectRatios, sizeControls } from '../src/core/size.js';
 
 const NON_ASCII = /[^\x20-\x7e]/;
 
-const only = process.argv[2];
+const args = process.argv.slice(2);
+const showSize = args.includes('--size');
+const only = args.find((a) => !a.startsWith('--'));
 const config = loadConfig();
 const { entries, workflows, info } = await buildCatalog(
   new ComfyClient(config.url),
@@ -58,6 +63,16 @@ for (const e of entries) {
   }
   problems += found.length;
   console.log(`${e.id}: ${found.length ? '' : 'ok'}`);
+  if (showSize) {
+    const c = sizeControls(e.inputs);
+    const ratios = aspectRatios(e.inputs);
+    const size = c.pair
+      ? `${c.pair.width.name} + ${c.pair.height.name}`
+      : (c.size?.name ?? 'none');
+    console.log(
+      `  size: aspect_ratio ${ratios.length ? `${c.aspect?.name ?? 'pair'} [${ratios.join(', ')}]` : 'none'}; size ${size}`,
+    );
+  }
   for (const f of found) console.log(`  - ${f}`);
 }
 console.log(`${problems} problem(s)`);

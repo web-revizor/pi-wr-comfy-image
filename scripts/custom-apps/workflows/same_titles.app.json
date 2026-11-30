@@ -1,5 +1,5 @@
 {
-  "id": "b64d83f7-350c-4e32-8143-19da15f0178c",
+  "id": "a8c88de2-1ea2-490b-9e48-f877f33ba220",
   "revision": 0,
   "last_node_id": 4,
   "last_link_id": 3,
@@ -57,7 +57,7 @@
       "title": "Фото",
       "properties": {
         "cnr_id": "comfy-core",
-        "ver": "0.44.2",
+        "ver": "0.46.4",
         "Node name for S&R": "LoadImage"
       },
       "widgets_values": [
@@ -140,7 +140,7 @@
       "title": "Розмір",
       "properties": {
         "cnr_id": "comfy-core",
-        "ver": "0.44.2",
+        "ver": "0.46.4",
         "Node name for S&R": "ImageScale"
       },
       "widgets_values": [
@@ -227,7 +227,7 @@
       "title": "Розмір",
       "properties": {
         "cnr_id": "comfy-core",
-        "ver": "0.44.2",
+        "ver": "0.46.4",
         "Node name for S&R": "ImageScale"
       },
       "widgets_values": [
@@ -284,7 +284,7 @@
       ],
       "properties": {
         "cnr_id": "comfy-core",
-        "ver": "0.44.2"
+        "ver": "0.46.4"
       },
       "widgets_values": [
         "pi-custom-test/same_titles"

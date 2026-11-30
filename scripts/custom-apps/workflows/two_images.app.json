@@ -1,5 +1,5 @@
 {
-  "id": "64cf1fdf-7031-41af-9128-5d9a9033a109",
+  "id": "083ec316-2ba8-495f-bd34-9b05a511c38c",
   "revision": 0,
   "last_node_id": 4,
   "last_link_id": 3,
@@ -56,7 +56,7 @@
       ],
       "properties": {
         "cnr_id": "comfy-core",
-        "ver": "0.44.2",
+        "ver": "0.46.4",
         "Node name for S&R": "LoadImage"
       },
       "widgets_values": [
@@ -121,7 +121,7 @@
       "title": "Second photo",
       "properties": {
         "cnr_id": "comfy-core",
-        "ver": "0.44.2",
+        "ver": "0.46.4",
         "Node name for S&R": "LoadImage"
       },
       "widgets_values": [
@@ -210,7 +210,7 @@
       ],
       "properties": {
         "cnr_id": "comfy-core",
-        "ver": "0.44.2",
+        "ver": "0.46.4",
         "Node name for S&R": "ImageStitch"
       },
       "widgets_values": [
@@ -267,7 +267,7 @@
       ],
       "properties": {
         "cnr_id": "comfy-core",
-        "ver": "0.44.2"
+        "ver": "0.46.4"
       },
       "widgets_values": [
         "pi-custom-test/two_images"

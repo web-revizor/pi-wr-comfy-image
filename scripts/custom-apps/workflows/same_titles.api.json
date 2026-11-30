@@ -7,7 +7,7 @@
     "_meta": {
       "title": "Фото",
       "cnr_id": "comfy-core",
-      "ver": "0.44.2"
+      "ver": "0.46.4"
     }
   },
   "2": {
@@ -25,7 +25,7 @@
     "_meta": {
       "title": "Розмір",
       "cnr_id": "comfy-core",
-      "ver": "0.44.2"
+      "ver": "0.46.4"
     }
   },
   "3": {
@@ -43,7 +43,7 @@
     "_meta": {
       "title": "Розмір",
       "cnr_id": "comfy-core",
-      "ver": "0.44.2"
+      "ver": "0.46.4"
     }
   },
   "4": {
@@ -58,7 +58,7 @@
     "_meta": {
       "title": "Save Image",
       "cnr_id": "comfy-core",
-      "ver": "0.44.2"
+      "ver": "0.46.4"
     }
   }
 }
