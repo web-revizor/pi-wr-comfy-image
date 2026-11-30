@@ -170,7 +170,7 @@ export function fullTools(deps: ToolDeps): ToolDefinition<TSchema, unknown>[] {
     images: Type.Optional(
       Type.Array(Type.String(), {
         description:
-          'Input image files (paths relative to the project; png, jpg, webp or gif), in the order the workflow takes them',
+          'Input image files inside the project (relative paths, or the paths an earlier result returned; png, jpg, webp or gif), in the order the workflow takes them',
       }),
     ),
     aspect_ratio: Type.Optional(
@@ -293,7 +293,9 @@ export function simpleTool(
       description: 'What to generate, or the edit instruction',
     }),
     image: Type.Optional(
-      Type.String({ description: 'Image file to edit; omit to create' }),
+      Type.String({
+        description: 'Image file inside the project to edit; omit to create',
+      }),
     ),
     ...(aspect ? { aspect_ratio: Type.Optional(aspect) } : {}),
     ...(text?.hasSize ? { size: Type.Optional(SIZE_PARAM) } : {}),

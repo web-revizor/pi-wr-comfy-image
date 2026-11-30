@@ -1,5 +1,12 @@
 import assert from 'node:assert/strict';
-import { existsSync, mkdtempSync, rmSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { after, test } from 'node:test';
@@ -190,4 +197,49 @@ test('describe lists every app, or one, or says which exist', async () => {
     await c.describe('zzz'),
     /No ComfyUI workflow "zzz"\. Available: a/,
   );
+});
+
+test('input images are read only from inside the project', async () => {
+  const wf = txt2img();
+  wf.nodes.push({ id: 40, type: 'LoadImage', widgets_values: ['in.png'] });
+  wf.extra?.linearData?.inputs?.push(['40', 'image']);
+  const server = fakeComfy({ 'a.app.json': wf });
+  const project = path.join(tmp, 'project');
+  const outside = path.join(tmp, 'outside');
+  mkdirSync(path.join(project, 'pics'), { recursive: true });
+  mkdirSync(outside, { recursive: true });
+  writeFileSync(path.join(outside, 'secret.png'), 'OUTSIDE');
+  writeFileSync(path.join(project, 'pics', 'in.png'), 'INSIDE');
+  symlinkSync(outside, path.join(project, 'link'), 'junction');
+  const c = core();
+  const uploads = () =>
+    server.requests.filter((r) => r === 'POST /upload/image').length;
+  for (const file of [
+    '../outside/secret.png',
+    path.join(outside, 'secret.png'),
+    'link/secret.png',
+    '\\\\server\\share\\secret.png',
+    '//server/share/secret.png',
+    'C:secret.png',
+  ]) {
+    await assert.rejects(
+      c.generate({ app: 'a', prompt: 'x', images: [file] }, { cwd: project }),
+      (err: Error) =>
+        err instanceof ParamsError &&
+        err.message.includes('inside the project'),
+      file,
+    );
+  }
+  assert.equal(uploads(), 0);
+  const first = await c.generate(
+    { app: 'a', prompt: 'x', images: ['pics/in.png'] },
+    { cwd: project },
+  );
+  assert.equal(uploads(), 1);
+  // An earlier result (absolute path under .pi/images) feeds the next edit.
+  await c.generate(
+    { app: 'a', prompt: 'x', images: [first.files[0] ?? ''] },
+    { cwd: project },
+  );
+  assert.equal(uploads(), 2);
 });

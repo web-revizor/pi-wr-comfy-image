@@ -11,7 +11,9 @@
 | `size`         | `"1K"`, `"2K"` or `"4K"`: the workflow's own size input (see [Size](#size))                                                              |
 | `params`       | any other input App Mode exposes, by name                                                                                                |
 
-`images` takes paths relative to the project or absolute; png, jpg, webp or gif. More images than the workflow has
+`images` takes files inside the project: paths relative to it, or absolute paths in it such as the ones a previous
+result returns (`.pi/images/…`); png, jpg, webp or gif. An image from elsewhere has to be copied into the project
+first. More images than the workflow has
 image inputs are refused; an image input you do not fill keeps the file saved in the workflow (`example.png` in the
 bundled edit workflows).
 

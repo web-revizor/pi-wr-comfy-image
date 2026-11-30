@@ -23,6 +23,10 @@ in the config names a key App Mode does not expose.
 
 **`<file>: not a png, jpg, webp or gif image`** — input images must be one of these formats.
 
+**`<file>: only images inside the project folder can be used`** — input images are read only from the folder pi runs
+in (links that lead out of it included), so a prompt cannot send other files from your disk to ComfyUI. Copy the image
+into the project and pass that path.
+
 **`"<node>" (#id): Value not in list …`** — ComfyUI rejected the prompt (`node_errors`): usually a model file that is not
 installed or a value outside a list. The node title tells which. `/comfy-install-workflows` lists the missing model
 files of the bundled workflows with download links.

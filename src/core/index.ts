@@ -2,7 +2,7 @@
  * The plugin core: finds ComfyUI App Mode image workflows ("apps"), describes their inputs and runs them.
  * Knows nothing about pi; the pi layer in `src/pi/` turns this API into tools.
  */
-import { readFileSync } from 'node:fs';
+import { readFileSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import { describeInputs, summaryLine } from './appInputs.js';
 import {
@@ -111,19 +111,42 @@ function stamp(date: Date): string {
   return `${date.getFullYear()}${p(date.getMonth() + 1)}${p(date.getDate())}-${p(date.getHours())}${p(date.getMinutes())}${p(date.getSeconds())}`;
 }
 
-/** Reads an input image named by path (relative to the project). */
+function isInside(root: string, file: string): boolean {
+  const rel = path.relative(root, file);
+  return (
+    !!rel &&
+    rel !== '..' &&
+    !rel.startsWith(`..${path.sep}`) &&
+    !path.isAbsolute(rel)
+  );
+}
+
+/**
+ * Reads an input image named by path. Only files whose real path is inside the project are read (`.pi/images`
+ * included): the path comes from the model, and the image is uploaded to ComfyUI.
+ */
 function readImage(cwd: string, file: string): InputBlock {
+  const outside = new ParamsError(
+    `${file}: only images inside the project folder can be used; copy the image into the project first`,
+  );
+  // UNC (\\server\share, //server/share) and drive-relative (C:x.png) paths.
+  if (/^[\\/]{2}/.test(file) || /^[A-Za-z]:(?![\\/])/.test(file)) throw outside;
   const full = path.resolve(cwd, file);
   const mimeType = MIME_BY_EXT[path.extname(full).slice(1).toLowerCase()];
   if (!mimeType)
     throw new ParamsError(`${file}: not a png, jpg, webp or gif image`);
+  // Checked on the name first, so a missing file outside reads as outside, then on the real path (links).
+  if (!isInside(cwd, full)) throw outside;
   try {
+    const real = realpathSync.native(full);
+    if (!isInside(realpathSync.native(cwd), real)) throw outside;
     return {
       type: 'image',
-      data: readFileSync(full).toString('base64'),
+      data: readFileSync(real).toString('base64'),
       mimeType,
     };
   } catch (err) {
+    if (err === outside) throw err;
     throw new ParamsError(`${file}: ${message(err)}`, { cause: err });
   }
 }

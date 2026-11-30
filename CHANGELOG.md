@@ -19,6 +19,10 @@
 - The timeout of a generation counts from when ComfyUI starts the job, not from when it was queued.
 - A missing or unreadable input image file no longer counts as a failure of the workflow.
 - `/comfy-simple off` keeps the chosen workflows, so `/comfy-mode simple` brings them back.
+- Input images are read only from inside the project folder (links that lead out of it included); copy an image from
+  elsewhere into the project first.
+- Characters other than letters, digits, `.`, `_` and `-` in the names of saved images become `_`, so every image is
+  saved as a visible file on Windows too.
 
 ### Removed
 
