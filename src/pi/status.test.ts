@@ -38,3 +38,27 @@ test('without a UI nothing happens', () => {
   status.update({ seconds: 1 });
   status.clear();
 });
+
+test('one finished job leaves the status of another running one', () => {
+  const r = recorder();
+  const a = runStatus(r.ui);
+  const b = runStatus(r.ui);
+  a.update({ seconds: 3 });
+  b.update({ seconds: 0, queuePosition: 1 });
+  a.clear();
+  assert.equal(r.calls.at(-1), 'ComfyUI: in queue (1)');
+  b.update({ seconds: 2 });
+  b.clear();
+  assert.deepEqual(r.calls.slice(-2), ['ComfyUI: 2 s', undefined]);
+});
+
+test('clearing twice does not clear another job', () => {
+  const r = recorder();
+  const a = runStatus(r.ui);
+  const b = runStatus(r.ui);
+  a.update({ seconds: 1 });
+  b.update({ seconds: 2 });
+  a.clear();
+  a.clear();
+  assert.equal(r.calls.at(-1), 'ComfyUI: 2 s');
+});
