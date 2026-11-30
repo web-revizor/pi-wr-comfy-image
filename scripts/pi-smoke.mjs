@@ -7,6 +7,10 @@
 //           from a file (JSON in arguments loses its quotes through pwsh).
 // --keep    keep the temporary folder.
 // --pi-arg  one more argument for pi, repeatable: --pi-arg --tools --pi-arg read
+// --model-script <file>  JSON list of model turns ({"tool","args"} or {"text"}) served by scripted-model.mjs as the
+//           model "scripted/scripted"; a step without a leading "/" is then sent as a prompt and runs to agent_end,
+//           recording every tool call (nested codemode calls included) with its arguments and result.
+// --timeout <s>  whole run limit (default 120).
 // PI_BIN    pi executable (default: `pi` on PATH).
 // Result: test-results/pi-smoke/<timestamp>.json; exit 1 on any error, dialog or missing response.
 import { spawn, spawnSync } from 'node:child_process';
@@ -21,6 +25,7 @@ import {
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { startScriptedModel } from './pi-smoke/scripted-model.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
@@ -28,6 +33,8 @@ let config = '{}';
 let keep = false;
 const commands = [];
 const piArgs = [];
+let modelScript;
+let timeoutS = 120;
 for (let i = 0; i < args.length; i++) {
   if (args[i] === '--config') {
     const value = args[++i];
@@ -36,16 +43,36 @@ for (let i = 0; i < args.length; i++) {
       : value;
   } else if (args[i] === '--keep') keep = true;
   else if (args[i] === '--pi-arg') piArgs.push(args[++i]);
+  else if (args[i] === '--model-script') modelScript = args[++i];
+  else if (args[i] === '--timeout') timeoutS = Number(args[++i]);
   else commands.push(args[i]);
 }
 JSON.parse(config);
 
-const TIMEOUT_MS = 120_000;
+const TIMEOUT_MS = timeoutS * 1000;
 const tmp = mkdtempSync(path.join(os.tmpdir(), 'pi-smoke-'));
 const home = path.join(tmp, 'home');
 const agentDir = path.join(home, '.pi', 'agent');
 mkdirSync(agentDir, { recursive: true });
 writeFileSync(path.join(agentDir, 'wr-comfy-image.json'), config);
+const model = modelScript
+  ? await startScriptedModel(JSON.parse(readFileSync(modelScript, 'utf8')))
+  : undefined;
+if (model) {
+  writeFileSync(
+    path.join(agentDir, 'models.json'),
+    JSON.stringify({
+      providers: {
+        scripted: {
+          baseUrl: model.url,
+          api: 'openai-completions',
+          apiKey: 'scripted',
+          models: [{ id: 'scripted', contextWindow: 100000, maxTokens: 4000 }],
+        },
+      },
+    }),
+  );
+}
 
 const win = process.platform === 'win32';
 const run = (cmd, argv, opts = {}) => {
@@ -66,6 +93,7 @@ const report = {
   stderr: '',
 };
 const finish = (code) => {
+  void model?.close();
   if (child && child.exitCode === null) {
     if (win) spawnSync('taskkill', ['/PID', String(child.pid), '/T', '/F']);
     else child.kill('SIGKILL');
@@ -112,6 +140,7 @@ child = spawn(
     path.join(pkg, 'dist', 'pi-wr-comfy-image.js'),
     '-e',
     path.join(root, 'scripts', 'pi-smoke', 'probe.mjs'),
+    ...(model ? ['--model', 'scripted/scripted'] : []),
     ...piArgs,
   ],
   {
@@ -131,6 +160,8 @@ const pending = new Map();
 let nextId = 1;
 let current;
 let buffer = '';
+let agentEnd;
+const callsById = new Map();
 child.stdout.on('data', (d) => {
   buffer += d;
   let nl;
@@ -142,6 +173,25 @@ child.stdout.on('data', (d) => {
     if (msg.type === 'response' && pending.has(msg.id)) {
       pending.get(msg.id)(msg);
       pending.delete(msg.id);
+    } else if (msg.type === 'tool_execution_start') {
+      const call = {
+        tool: msg.toolName,
+        args: msg.args,
+        ...(msg.parentToolCallId ? { nested: true } : {}),
+      };
+      callsById.set(msg.toolCallId, call);
+      (current.calls ??= []).push(call);
+    } else if (msg.type === 'tool_execution_end') {
+      const call = callsById.get(msg.toolCallId);
+      if (call) {
+        call.isError = Boolean(msg.isError);
+        call.result = (msg.result?.content ?? [])
+          .map((c) => c.text ?? '')
+          .join('')
+          .slice(0, 4000);
+      }
+    } else if (msg.type === 'agent_end') {
+      agentEnd?.();
     } else if (msg.type === 'extension_error') {
       report.errors.push(msg);
     } else if (msg.type === 'extension_ui_request') {
@@ -192,9 +242,13 @@ const step = async (command) => {
   current = { command };
   report.commands.push(current);
   if (command) {
+    const done = command.startsWith('/')
+      ? undefined
+      : new Promise((resolve) => (agentEnd = resolve));
     const r = await send({ type: 'prompt', message: command });
     current.response = r.success ? r.data : r.error;
     if (!r.success) report.errors.push(`${command}: ${r.error}`);
+    else await done;
   }
   await send({ type: 'prompt', message: '/smoke-tools' });
 };
