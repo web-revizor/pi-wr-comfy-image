@@ -106,3 +106,51 @@ test('the call line shows the app and the start of the prompt', () => {
   assert.match(text, /folder\/app: x+…/);
   assert.ok(text.trimEnd().length < 80);
 });
+
+const EVIL =
+  'a \u001b]52;c;SGVsbG8=\u0007b \u001b[2Jc \u009b31md\u0000\u0008 \u001b]8;;http://x\u001b\\e';
+const assertClean = (text: string) => {
+  assert.ok(
+    // eslint-disable-next-line no-control-regex
+    !/[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/.test(text),
+    JSON.stringify(text),
+  );
+  assert.doesNotMatch(text, /52;c|\[2J|31m|http/);
+};
+
+test('server text is drawn without terminal escape sequences', () => {
+  const error = renderGenerateResult(
+    { content: [{ type: 'text', text: `boom ${EVIL} end` }], details: {} },
+    { expanded: false, isPartial: false },
+    theme,
+    context({ isError: true }),
+  );
+  const text = lines(error);
+  assertClean(text);
+  assert.match(text, /boom a b c d e end/);
+  const ok = renderGenerateResult(
+    done({
+      outcome: {
+        ...outcome,
+        files: [path.join(dir, `x${EVIL}.png`)],
+        notes: [`note ${EVIL}`],
+      },
+    }),
+    { expanded: false, isPartial: false },
+    theme,
+    context({ showImages: false }),
+  );
+  assertClean(lines(ok));
+});
+
+test('the call line is drawn without terminal escape sequences', () => {
+  const text = lines(
+    renderGenerateCall(
+      { workflow: `w${EVIL}`, prompt: `p${EVIL}` },
+      theme,
+      context(),
+    ),
+  );
+  assertClean(text);
+  assert.match(text, /^wa b c d e: pa b c d e/);
+});

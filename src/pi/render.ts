@@ -17,6 +17,20 @@ const MIME: Record<string, string> = {
 };
 const PROMPT_CHARS = 60;
 
+/* eslint-disable no-control-regex -- these patterns match terminal control codes on purpose */
+const ESCAPES =
+  /\u001b(?:\[[0-?]*[ -/]*[@-~]?|[\]PX^_][^\u0007\u001b\u009c]*[\u0007\u009c]?|[ -/]*[0-~]?)|\u009b[0-?]*[ -/]*[@-~]?|[\u0090\u0098\u009d\u009e\u009f][^\u0007\u001b\u009c]*[\u0007\u009c]?/g;
+const CONTROLS = /[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/g;
+/* eslint-enable no-control-regex */
+
+/**
+ * Text from ComfyUI or the model without terminal escape sequences and control characters (newlines and tabs kept):
+ * pi's default renderer strips them, and these renderers replace it.
+ */
+export function plain(text: string): string {
+  return text.replace(ESCAPES, '').replace(CONTROLS, '');
+}
+
 type RenderContext = Parameters<NonNullable<ToolDefinition['renderResult']>>[3];
 
 /** `<app>: <start of the prompt>`; `generate_image` calls have no app. */
@@ -25,11 +39,11 @@ export function renderGenerateCall(
   theme: Theme,
   _context: RenderContext,
 ): Component {
-  const prompt = args.prompt ?? '';
+  const prompt = plain(args.prompt ?? '');
   const short =
     prompt.length > PROMPT_CHARS ? `${prompt.slice(0, PROMPT_CHARS)}…` : prompt;
   return new Text(
-    `${theme.fg('accent', args.workflow ?? 'image')}: ${short}`,
+    `${theme.fg('accent', plain(args.workflow ?? 'image'))}: ${short}`,
     0,
     0,
   );
@@ -84,7 +98,7 @@ export function renderGenerateResult(
   }
   if (context.isError || !outcome) {
     const text = result.content.find((c) => c.type === 'text')?.text ?? '';
-    return new Text(theme.fg('error', text), 0, 0);
+    return new Text(theme.fg('error', plain(text)), 0, 0);
   }
   const seeds = Object.values(outcome.seeds);
   const summary = [
@@ -95,9 +109,9 @@ export function renderGenerateResult(
     .filter(Boolean)
     .join(' · ');
   const lines = [
-    ...outcome.files.map((f) => theme.fg('accent', f)),
-    theme.fg('muted', summary),
-    ...outcome.notes.map((n) => theme.fg('warning', n)),
+    ...outcome.files.map((f) => theme.fg('accent', plain(f))),
+    theme.fg('muted', plain(summary)),
+    ...outcome.notes.map((n) => theme.fg('warning', plain(n))),
   ].join('\n');
   const container = new Container();
   if (context.showImages) {
