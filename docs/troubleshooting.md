@@ -3,6 +3,15 @@
 **`ComfyUI at http://127.0.0.1:8188 is not responding - start it`.** Start ComfyUI; the plugin does not. The workflows stay
 listed from the cache meanwhile.
 
+**`ComfyUI at http://127.0.0.1:8188 did not answer within 60 s`** — ComfyUI is running but one request got no answer
+(it is busy loading a model, or hangs). Check ComfyUI's console; if a job was already sent, the plugin took it off
+ComfyUI, so a retry does not run it twice.
+
+**`Simple mode saved.` / `Full tools saved.` `This session was started with a tool list that leaves them out…`** — pi was started with
+`--tools` and that list does not name the plugin's tools, so pi keeps them off. The mode is saved and applies in a
+session started without `--tools`, or with the tools in its list (`generate_image`, or `comfy_workflow_inputs` and
+`comfy_generate`).
+
 **A workflow is missing.** Only App Mode workflows with an image output count: open the workflow, switch to App Mode,
 pick inputs and an output, save it. Check `exclude` in the config. New workflows are picked up by
 `comfy_workflow_inputs` or at the next pi start.
@@ -45,7 +54,8 @@ ComfyUI; raise `timeoutMs` in the config. Time spent waiting in ComfyUI's queue 
 
 **`still in ComfyUI's queue after 30 min - removed prompt <id> from the queue`** — other jobs kept ComfyUI busy for
 longer than `queueTimeoutMs`; the job was taken out of the queue. Check ComfyUI's queue for a stuck job, or raise
-`queueTimeoutMs` in the config (`0` waits without a limit).
+`queueTimeoutMs` in the config (`0` waits without a limit). With `could not remove prompt <id> from the queue: …`
+ComfyUI did not take the job out: remove it from ComfyUI's queue yourself.
 
 **`This workflow offers these aspect ratios: …`** / **`This workflow has a fixed size; leave out size.`** — the
 workflow does not expose that aspect ratio or any size input. Use a listed ratio, or leave the field out.
