@@ -8,13 +8,14 @@
 import type { ExtensionAPI } from '@earendil-works/pi-coding-agent';
 import { type Config, createCore, loadConfig } from '../core/index.js';
 import { registerCommands } from './commands.js';
+import { plain } from './plain.js';
 import { activateTier } from './tiers.js';
 import { fullTools, simpleTool, type ToolDeps } from './tools.js';
 
 const LOG = '[wr-comfy-image]';
 
 function message(err: unknown): string {
-  return err instanceof Error ? err.message : String(err);
+  return plain(err instanceof Error ? err.message : String(err));
 }
 
 export default async function comfyImage(pi: ExtensionAPI): Promise<void> {

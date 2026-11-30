@@ -224,6 +224,25 @@ test('simple mode without apps asks for them and saves them', async () => {
   assert.deepEqual(pi.state.notices.at(-1), 'Simple mode on.');
 });
 
+test('the picker and notices show server text without terminal escape sequences', async () => {
+  const evil = 'evil\u001b]0;pwned\u0007\u001b[2J';
+  fakeComfy({ [`${evil}.app.json`]: txt2img() });
+  const pi = await load(fakePi());
+  pi.state.answers.push('evil', '(none)');
+  await pi.run('comfy-simple');
+  const shown = pi.state.selects.flat().join('|');
+  assert.ok(!shown.includes('\u001b'), JSON.stringify(shown));
+  // The picked name maps back to the workflow's real id.
+  assert.deepEqual(
+    (JSON.parse(readFileSync(configFile, 'utf8')) as { simple: unknown })
+      .simple,
+    { text: evil },
+  );
+  pi.ctx.ui.select = () => Promise.reject(new Error('boom\u001b[2J end'));
+  await pi.run('comfy-simple');
+  assert.equal(pi.state.notices.at(-1), 'boom end');
+});
+
 test('/comfy-simple off switches to full and saves mode full', async () => {
   writeConfig({ simple: { text: 'a' } });
   const pi = await load(fakePi());

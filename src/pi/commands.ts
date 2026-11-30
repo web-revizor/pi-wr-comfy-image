@@ -4,6 +4,7 @@ import type {
 } from '@earendil-works/pi-coding-agent';
 import { type Config, saveConfig, type Tier } from '../core/config.js';
 import { type ComfyCore, INSTALL_DIR } from '../core/index.js';
+import { plain } from './plain.js';
 
 export interface CommandDeps {
   core: ComfyCore;
@@ -24,13 +25,20 @@ async function pickApps(
   core: ComfyCore,
   ctx: ExtensionCommandContext,
 ): Promise<Config['simple']> {
-  const names = [
-    NONE,
-    ...(await core.apps()).filter((a) => !a.missing.length).map((a) => a.id),
-  ];
+  // Workflow ids come from ComfyUI: shown filtered, mapped back to the real id when picked.
+  const ids = new Map<string, string>();
+  for (const app of await core.apps()) {
+    if (app.missing.length) continue;
+    const shown = plain(app.id);
+    let label = shown;
+    for (let n = 2; ids.has(label) || label === NONE; n++)
+      label = `${shown} (${n})`;
+    ids.set(label, app.id);
+  }
+  const names = [NONE, ...ids.keys()];
   const pick = async (title: string): Promise<string | undefined> => {
     const choice = await ctx.ui.select(title, names);
-    return choice === NONE ? undefined : choice;
+    return choice === undefined ? undefined : ids.get(choice);
   };
   const text = await pick('Workflow for creating images');
   const edit = await pick('Workflow for editing images');
@@ -70,7 +78,7 @@ export function registerCommands(pi: ExtensionAPI, deps: CommandDeps): void {
       try {
         await body(args.trim(), ctx);
       } catch (err) {
-        ctx.ui.notify(message(err), 'error');
+        ctx.ui.notify(plain(message(err)), 'error');
       }
     };
 
@@ -125,7 +133,7 @@ export function registerCommands(pi: ExtensionAPI, deps: CommandDeps): void {
         ),
       ];
       ctx.ui.notify(
-        lines.filter(Boolean).join('\n'),
+        plain(lines.filter(Boolean).join('\n')),
         result.missing.length ? 'warning' : 'info',
       );
     }),
