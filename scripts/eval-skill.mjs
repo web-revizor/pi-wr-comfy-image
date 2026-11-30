@@ -44,9 +44,10 @@ const imagesOut = path.resolve('test-results/skill-eval/images');
 mkdirSync(imagesOut, { recursive: true });
 
 function prepare() {
+  // npm pack runs `prepare` (the build), so the tarball is always the current source.
   const tgz = execFileSync(
     'npm',
-    ['pack', '--ignore-scripts', '--silent', '--pack-destination', work],
+    ['pack', '--silent', '--pack-destination', work],
     { encoding: 'utf8', shell: true },
   )
     .trim()
