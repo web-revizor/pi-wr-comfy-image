@@ -25,6 +25,9 @@
   elsewhere into the project first.
 - Characters other than letters, digits, `.`, `_` and `-` in the names of saved images become `_`, so every image is
   saved as a visible file on Windows too.
+- Workflow names in the `/comfy-simple` picker and the plugin's notices are shown without terminal control sequences.
+- A ComfyUI request that does not answer within 60 s fails, and Esc stops a generation even while a request is still
+  waiting for ComfyUI.
 
 ### Removed
 

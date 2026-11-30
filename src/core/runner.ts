@@ -118,6 +118,32 @@ const sleep = (ms: number, signal?: AbortSignal): Promise<void> =>
     signal?.addEventListener('abort', onAbort, { once: true });
   });
 
+class Aborted extends Error {}
+
+/** Ends a waiting ComfyUI request as soon as the run is aborted, even one that never answers. */
+function abortable<T>(request: Promise<T>, signal?: AbortSignal): Promise<T> {
+  if (!signal) return request;
+  return new Promise<T>((resolve, reject) => {
+    const onAbort = (): void => reject(new Aborted());
+    if (signal.aborted) {
+      request.catch(() => undefined);
+      onAbort();
+      return;
+    }
+    signal.addEventListener('abort', onAbort, { once: true });
+    request.then(
+      (value) => {
+        signal.removeEventListener('abort', onAbort);
+        resolve(value);
+      },
+      (err: unknown) => {
+        signal.removeEventListener('abort', onAbort);
+        reject(signal.aborted ? new Aborted() : (err as Error));
+      },
+    );
+  });
+}
+
 /** Runs one App Mode workflow with the given input and returns its images. */
 export async function runWorkflow(
   client: ComfyClient,
@@ -141,96 +167,122 @@ export async function runWorkflow(
     );
   }
 
-  for (const image of params.images) {
-    const name = await client.uploadImage(
-      Buffer.from(image.data, 'base64'),
-      // Named by content: uploading the same picture again adds no new file.
-      `pi-${createHash('sha256').update(image.data).digest('hex').slice(0, 16)}.${extOf(image.mimeType)}`,
-      image.mimeType,
-    );
-    params.values.set(image.key, name);
-  }
-
-  const apiPrompt = toApiPrompt(workflow, info, params.values);
-  const promptId = randomUUID();
+  const signal = opts.signal;
+  const step = <T>(request: Promise<T>): Promise<T> =>
+    abortable(request, signal);
+  /** Set before the job is sent: an abort during the send may still leave it queued. */
+  let queued: string | undefined;
   try {
-    await client.queuePrompt(apiPrompt, promptId);
-  } catch (err) {
-    if (err instanceof ComfyRequestError && err.status === 400) {
-      throw new RunError(formatNodeErrors(err.body, apiPrompt));
+    for (const image of params.images) {
+      const name = await step(
+        client.uploadImage(
+          Buffer.from(image.data, 'base64'),
+          // Named by content: uploading the same picture again adds no new file.
+          `pi-${createHash('sha256').update(image.data).digest('hex').slice(0, 16)}.${extOf(image.mimeType)}`,
+          image.mimeType,
+          signal,
+        ),
+      );
+      params.values.set(image.key, name);
     }
-    throw err;
-  }
 
-  // The timeout covers the run itself: jobs queued behind others (a batch) must not expire while waiting.
-  let deadline: number | undefined;
-  let done: HistoryEntry | undefined;
-  while (!done) {
-    if (opts.signal?.aborted) {
-      await client.cancel(promptId).catch(() => undefined);
-      throw new RunError(`cancelled (prompt ${promptId})`);
+    const apiPrompt = toApiPrompt(workflow, info, params.values);
+    const promptId = randomUUID();
+    queued = promptId;
+    try {
+      await step(client.queuePrompt(apiPrompt, promptId, signal));
+    } catch (err) {
+      if (err instanceof ComfyRequestError && err.status === 400) {
+        throw new RunError(formatNodeErrors(err.body, apiPrompt));
+      }
+      throw err;
     }
-    let queuePosition: number | undefined;
-    if (deadline === undefined) {
-      // An unanswered /queue counts as started: the run goes on and its timeout starts.
-      queuePosition = await client
-        .queuePosition(promptId)
-        .catch(() => undefined);
-      if (queuePosition === undefined) deadline = Date.now() + opts.timeoutMs;
-      else if (
-        opts.queueTimeoutMs !== undefined &&
-        Date.now() - started > opts.queueTimeoutMs
-      ) {
-        await client.cancel(promptId).catch(() => undefined);
+
+    // The timeout covers the run itself: jobs queued behind others (a batch) must not expire while waiting.
+    let deadline: number | undefined;
+    let done: HistoryEntry | undefined;
+    while (!done) {
+      if (signal?.aborted) throw new Aborted();
+      let queuePosition: number | undefined;
+      if (deadline === undefined) {
+        // An unanswered /queue counts as started: the run goes on and its timeout starts.
+        queuePosition = await step(
+          client.queuePosition(promptId, signal),
+        ).catch((err: unknown) => {
+          if (err instanceof Aborted) throw err;
+          return undefined;
+        });
+        if (queuePosition === undefined) deadline = Date.now() + opts.timeoutMs;
+        else if (
+          opts.queueTimeoutMs !== undefined &&
+          Date.now() - started > opts.queueTimeoutMs
+        ) {
+          const failed = await client.cancel(promptId).then(
+            () => undefined,
+            (err: unknown) =>
+              err instanceof Error ? err.message : String(err),
+          );
+          const after = `still in ComfyUI's queue after ${duration(opts.queueTimeoutMs)}`;
+          throw new RunError(
+            failed === undefined
+              ? `${after} - removed prompt ${promptId} from the queue`
+              : `${after} - could not remove prompt ${promptId} from the queue: ${failed}`,
+          );
+        }
+      }
+      if (deadline !== undefined && Date.now() > deadline) {
         throw new RunError(
-          `still in ComfyUI's queue after ${duration(opts.queueTimeoutMs)} - removed prompt ${promptId} from the queue`,
+          `no result after ${Math.round(opts.timeoutMs / 1000)} s - ComfyUI keeps prompt ${promptId}`,
         );
       }
+      const entryNow = await step(client.history(promptId, signal));
+      const failure = entryNow
+        ? executionError(entryNow, apiPrompt)
+        : undefined;
+      if (failure) throw new RunError(failure);
+      if (entryNow?.status?.completed) {
+        done = entryNow;
+      } else {
+        opts.onProgress?.({
+          seconds: Math.round((Date.now() - started) / 1000),
+          ...(queuePosition === undefined ? {} : { queuePosition }),
+        });
+        await sleep(opts.pollMs ?? 1000, signal);
+      }
     }
-    if (deadline !== undefined && Date.now() > deadline) {
-      throw new RunError(
-        `no result after ${Math.round(opts.timeoutMs / 1000)} s - ComfyUI keeps prompt ${promptId}`,
-      );
-    }
-    const entryNow = await client.history(promptId);
-    const failure = entryNow ? executionError(entryNow, apiPrompt) : undefined;
-    if (failure) throw new RunError(failure);
-    if (entryNow?.status?.completed) {
-      done = entryNow;
-    } else {
-      opts.onProgress?.({
-        seconds: Math.round((Date.now() - started) / 1000),
-        ...(queuePosition === undefined ? {} : { queuePosition }),
-      });
-      await sleep(opts.pollMs ?? 1000, opts.signal);
-    }
-  }
 
-  const wanted = new Set(
-    (workflow.extra?.linearData?.outputs ?? []).map(String),
-  );
-  const outputs = Object.entries(done.outputs ?? {});
-  const chosen = outputs.some(([id]) => wanted.has(id))
-    ? outputs.filter(([id]) => wanted.has(id))
-    : outputs;
-  const images: GeneratedImage[] = [];
-  for (const [, out] of chosen) {
-    for (const img of out.images ?? []) {
-      const ext = img.filename.split('.').pop()?.toLowerCase() ?? 'png';
-      const data = await client.view(img);
-      images.push({
-        data: data.toString('base64'),
-        mimeType: MIME[ext] ?? 'image/png',
-        file: [img.type, img.subfolder, img.filename].filter(Boolean).join('/'),
-      });
+    const wanted = new Set(
+      (workflow.extra?.linearData?.outputs ?? []).map(String),
+    );
+    const outputs = Object.entries(done.outputs ?? {});
+    const chosen = outputs.some(([id]) => wanted.has(id))
+      ? outputs.filter(([id]) => wanted.has(id))
+      : outputs;
+    const images: GeneratedImage[] = [];
+    for (const [, out] of chosen) {
+      for (const img of out.images ?? []) {
+        const ext = img.filename.split('.').pop()?.toLowerCase() ?? 'png';
+        const data = await step(client.view(img, signal));
+        images.push({
+          data: data.toString('base64'),
+          mimeType: MIME[ext] ?? 'image/png',
+          file: [img.type, img.subfolder, img.filename]
+            .filter(Boolean)
+            .join('/'),
+        });
+      }
     }
+    if (!images.length)
+      throw new RunError(`prompt ${promptId} finished without images`);
+    return {
+      promptId,
+      images,
+      seeds: params.seeds,
+      seconds: Math.round((Date.now() - started) / 100) / 10,
+    };
+  } catch (err) {
+    if (!(err instanceof Aborted)) throw err;
+    if (queued) await client.cancel(queued).catch(() => undefined);
+    throw new RunError(queued ? `cancelled (prompt ${queued})` : 'cancelled');
   }
-  if (!images.length)
-    throw new RunError(`prompt ${promptId} finished without images`);
-  return {
-    promptId,
-    images,
-    seeds: params.seeds,
-    seconds: Math.round((Date.now() - started) / 100) / 10,
-  };
 }

@@ -154,6 +154,48 @@ test('a job stuck in the queue fails after queueTimeoutMs and leaves the queue',
   assert.equal(cancelled.length, 1);
 });
 
+test('a request that never answers does not outlive the abort', async () => {
+  const { client } = fakeClient(0);
+  const never = () => new Promise<never>(() => undefined);
+  client.queuePosition = never;
+  client.history = never;
+  const cancelled: string[] = [];
+  client.cancel = (id: string) => {
+    cancelled.push(id);
+    return Promise.resolve();
+  };
+  const controller = new AbortController();
+  setTimeout(() => controller.abort(), 20);
+  const outcome = await Promise.race([
+    runWorkflow(client, entry, workflow(), info, [], {
+      timeoutMs: 50,
+      queueTimeoutMs: 50,
+      pollMs: 5,
+      signal: controller.signal,
+    }).then(
+      () => 'resolved',
+      (err: Error) => err.message,
+    ),
+    new Promise((r) => setTimeout(() => r('still waiting after 500 ms'), 500)),
+  ]);
+  assert.match(String(outcome), /^cancelled \(prompt \S+\)$/);
+  assert.equal(cancelled.length, 1);
+});
+
+test('a job that cannot be taken out of the queue says so', async () => {
+  const { client } = fakeClient(1_000_000);
+  client.queuePosition = () => Promise.resolve(1);
+  client.cancel = () => Promise.reject(new Error('HTTP 500'));
+  await assert.rejects(
+    runWorkflow(client, entry, workflow(), info, [], {
+      timeoutMs: 10,
+      queueTimeoutMs: 30,
+      pollMs: 5,
+    }),
+    /still in ComfyUI's queue after 0 s - could not remove prompt \S+ from the queue: HTTP 500/,
+  );
+});
+
 test('waiting leaves no abort listeners behind', async () => {
   const { signal } = new AbortController();
   let live = 0;

@@ -24,20 +24,35 @@ export interface HistoryEntry {
   >;
 }
 
+/** How long one HTTP request may take: covers an image upload or download from a remote server. */
+export const REQUEST_TIMEOUT_MS = 60_000;
+
 /** The ComfyUI HTTP API, as far as this package uses it. */
 export class ComfyClient {
-  constructor(readonly baseUrl: string) {}
+  constructor(
+    readonly baseUrl: string,
+    private readonly requestTimeoutMs = REQUEST_TIMEOUT_MS,
+  ) {}
 
+  /** Every request ends after `requestTimeoutMs`, or earlier when `signal` (the run's abort) fires. */
   private async request(
     pathname: string,
     init?: RequestInit,
+    signal?: AbortSignal,
   ): Promise<Response> {
+    const timeout = AbortSignal.timeout(this.requestTimeoutMs);
     let res: Response;
     try {
-      res = await fetch(`${this.baseUrl.replace(/\/+$/, '')}${pathname}`, init);
-    } catch {
+      res = await fetch(`${this.baseUrl.replace(/\/+$/, '')}${pathname}`, {
+        ...init,
+        signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+      });
+    } catch (err) {
+      if (signal?.aborted) throw err;
       throw new ComfyUnavailable(
-        `ComfyUI at ${this.baseUrl} is not responding - start it`,
+        timeout.aborted
+          ? `ComfyUI at ${this.baseUrl} did not answer within ${Math.round(this.requestTimeoutMs / 1000)} s`
+          : `ComfyUI at ${this.baseUrl} is not responding - start it`,
       );
     }
     if (!res.ok) {
@@ -101,6 +116,7 @@ export class ComfyClient {
     data: Buffer,
     filename: string,
     mimeType: string,
+    signal?: AbortSignal,
   ): Promise<string> {
     const form = new FormData();
     form.append(
@@ -110,41 +126,59 @@ export class ComfyClient {
     );
     form.append('type', 'input');
     form.append('overwrite', 'true');
-    const res = await this.request('/upload/image', {
-      method: 'POST',
-      body: form,
-    });
+    const res = await this.request(
+      '/upload/image',
+      { method: 'POST', body: form },
+      signal,
+    );
     const body = (await res.json()) as { name: string; subfolder?: string };
     return body.subfolder ? `${body.subfolder}/${body.name}` : body.name;
   }
 
-  async queuePrompt(prompt: ApiPrompt, promptId: string): Promise<void> {
-    await this.request('/prompt', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ prompt, prompt_id: promptId }),
-    });
+  async queuePrompt(
+    prompt: ApiPrompt,
+    promptId: string,
+    signal?: AbortSignal,
+  ): Promise<void> {
+    await this.request(
+      '/prompt',
+      {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ prompt, prompt_id: promptId }),
+      },
+      signal,
+    );
   }
 
-  async history(promptId: string): Promise<HistoryEntry | undefined> {
-    const res = await this.request(`/history/${promptId}`);
+  async history(
+    promptId: string,
+    signal?: AbortSignal,
+  ): Promise<HistoryEntry | undefined> {
+    const res = await this.request(`/history/${promptId}`, undefined, signal);
     const body = (await res.json()) as Record<string, HistoryEntry>;
     return body[promptId];
   }
 
-  async view(image: {
-    filename: string;
-    subfolder: string;
-    type: string;
-  }): Promise<Buffer> {
+  async view(
+    image: {
+      filename: string;
+      subfolder: string;
+      type: string;
+    },
+    signal?: AbortSignal,
+  ): Promise<Buffer> {
     const q = new URLSearchParams(image);
-    const res = await this.request(`/view?${q.toString()}`);
+    const res = await this.request(`/view?${q.toString()}`, undefined, signal);
     return Buffer.from(await res.arrayBuffer());
   }
 
   /** 1-based place among the jobs waiting to start; undefined once running or done. */
-  async queuePosition(promptId: string): Promise<number | undefined> {
-    const res = await this.request('/queue');
+  async queuePosition(
+    promptId: string,
+    signal?: AbortSignal,
+  ): Promise<number | undefined> {
+    const res = await this.request('/queue', undefined, signal);
     const body = (await res.json()) as {
       queue_pending?: [number, string, ...unknown[]][];
     };
