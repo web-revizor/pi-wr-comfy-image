@@ -103,6 +103,19 @@ In simple mode the agent cannot choose a workflow or change its params beyond as
 has inputs for them); everything else stays as saved in the workflow. See
 [Configuration](docs/configuration.md#simple-mode).
 
+## Seeing the images in pi
+
+The generated image shows under the tool call in terminals that can display images (Kitty or iTerm2 protocol, e.g.
+WezTerm, Kitty, iTerm2); elsewhere you see its path, size and seed. While a job runs, the footer shows its place in
+ComfyUI's queue and the seconds.
+
+With [pi-cc-extensions](https://www.npmjs.com/package/pi-cc-extensions) in its default mode, tool calls are drawn as its
+own cards. To see this plugin's view, add the tools to its `excludeRenderers` in `~/.pi/agent/pi-cc-extensions.json`:
+
+```json
+{ "excludeRenderers": ["generate_image", "comfy_generate"] }
+```
+
 ## Documentation
 
 | Document                                   | Contents                                              |
