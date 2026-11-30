@@ -3,7 +3,8 @@
 //
 //   node scripts/pi-smoke.mjs [--config '<json>'] [--keep] ["/command args" ...]
 //
-// --config  plugin config written to <tmp home>/.pi/agent/wr-comfy-image.json (default: {}).
+// --config  plugin config written to <tmp home>/.pi/agent/wr-comfy-image.json (default: {}); `@<file>` reads it
+//           from a file (JSON in arguments loses its quotes through pwsh).
 // --keep    keep the temporary folder.
 // PI_BIN    pi executable (default: `pi` on PATH).
 // Result: test-results/pi-smoke/<timestamp>.json; exit 1 on any error, dialog or missing response.
@@ -12,6 +13,7 @@ import {
   mkdirSync,
   mkdtempSync,
   readdirSync,
+  readFileSync,
   rmSync,
   writeFileSync,
 } from 'node:fs';
@@ -25,8 +27,12 @@ let config = '{}';
 let keep = false;
 const commands = [];
 for (let i = 0; i < args.length; i++) {
-  if (args[i] === '--config') config = args[++i];
-  else if (args[i] === '--keep') keep = true;
+  if (args[i] === '--config') {
+    const value = args[++i];
+    config = value.startsWith('@')
+      ? readFileSync(value.slice(1), 'utf8')
+      : value;
+  } else if (args[i] === '--keep') keep = true;
   else commands.push(args[i]);
 }
 JSON.parse(config);

@@ -1,0 +1,130 @@
+import type {
+  ExtensionAPI,
+  ExtensionCommandContext,
+} from '@earendil-works/pi-coding-agent';
+import { type Config, saveConfig, type Tier } from '../core/config.js';
+import { type ComfyCore, INSTALL_DIR } from '../core/index.js';
+
+export interface CommandDeps {
+  core: ComfyCore;
+  getConfig: () => Config;
+  /** Applies a changed config: saves nothing, re-registers and activates tools. */
+  apply: (config: Config) => void;
+}
+
+const SIMPLE_LABEL = 'Simple: one image tool, for small models';
+const FULL_LABEL = 'Full: every workflow and param';
+const NONE = '(none)';
+
+function message(err: unknown): string {
+  return err instanceof Error ? err.message : String(err);
+}
+
+async function pickApps(
+  core: ComfyCore,
+  ctx: ExtensionCommandContext,
+): Promise<Config['simple']> {
+  const names = [
+    NONE,
+    ...(await core.apps()).filter((a) => !a.missing.length).map((a) => a.id),
+  ];
+  const pick = async (title: string): Promise<string | undefined> => {
+    const choice = await ctx.ui.select(title, names);
+    return choice === NONE ? undefined : choice;
+  };
+  const text = await pick('Workflow for creating images');
+  const edit = await pick('Workflow for editing images');
+  if (!text && !edit) return undefined;
+  return { ...(text ? { text } : {}), ...(edit ? { edit } : {}) };
+}
+
+export function registerCommands(pi: ExtensionAPI, deps: CommandDeps): void {
+  const setTier = async (
+    tier: Tier,
+    ctx: ExtensionCommandContext,
+    repick: boolean,
+  ): Promise<void> => {
+    const config = deps.getConfig();
+    let simple = config.simple;
+    if (tier === 'simple' && (repick || (!simple?.text && !simple?.edit))) {
+      simple = await pickApps(deps.core, ctx);
+      if (!simple) {
+        ctx.ui.notify('Nothing picked, nothing changed.', 'info');
+        return;
+      }
+    }
+    saveConfig(tier === 'simple' ? { mode: tier, simple } : { mode: tier });
+    deps.apply({ ...config, mode: tier, simple });
+    ctx.ui.notify(
+      tier === 'simple' ? 'Simple mode on.' : 'Full tools on.',
+      'info',
+    );
+  };
+
+  const run =
+    (body: (args: string, ctx: ExtensionCommandContext) => Promise<void>) =>
+    async (args: string, ctx: ExtensionCommandContext): Promise<void> => {
+      try {
+        await body(args.trim(), ctx);
+      } catch (err) {
+        ctx.ui.notify(message(err), 'error');
+      }
+    };
+
+  pi.registerCommand('comfy-mode', {
+    description:
+      'Choose the image tools the agent gets: "simple" (one tool, for small models) or "full" (every workflow and param)',
+    getArgumentCompletions: (prefix: string) =>
+      ['simple', 'full']
+        .filter((v) => v.startsWith(prefix))
+        .map((v) => ({ value: v, label: v })),
+    handler: run(async (args, ctx) => {
+      let tier = args;
+      if (!tier) {
+        const choice = await ctx.ui.select('Image tools', [
+          SIMPLE_LABEL,
+          FULL_LABEL,
+        ]);
+        if (!choice) return;
+        tier = choice === SIMPLE_LABEL ? 'simple' : 'full';
+      }
+      if (tier !== 'simple' && tier !== 'full') {
+        ctx.ui.notify('Use /comfy-mode simple or /comfy-mode full.', 'warning');
+        return;
+      }
+      await setTier(tier, ctx, false);
+    }),
+  });
+
+  pi.registerCommand('comfy-simple', {
+    description:
+      'Pick a workflow for creating and one for editing images and give the agent one simple tool; "/comfy-simple off" brings the full tools back',
+    handler: run(async (args, ctx) =>
+      setTier(args === 'off' ? 'full' : 'simple', ctx, args !== 'off'),
+    ),
+  });
+
+  pi.registerCommand('comfy-install-workflows', {
+    description: `Copy the bundled minimal workflows (Qwen-Image 2.1; FLUX.2 klein, deprecated) into ComfyUI workflows/${INSTALL_DIR}/ (never overwrites) and list missing model files`,
+    handler: run(async (_args, ctx) => {
+      const result = await deps.core.install();
+      deps.apply(deps.getConfig());
+      const lines = [
+        result.installed.length
+          ? `Installed: ${result.installed.join(', ')}`
+          : '',
+        result.kept.length
+          ? `Already there, left as they are: ${result.kept.join(', ')}`
+          : '',
+        ...result.missing.map(
+          (m) =>
+            `Missing model: ${m.name} -> ComfyUI/models/${m.directory}/ (${m.url})`,
+        ),
+      ];
+      ctx.ui.notify(
+        lines.filter(Boolean).join('\n'),
+        result.missing.length ? 'warning' : 'info',
+      );
+    }),
+  });
+}

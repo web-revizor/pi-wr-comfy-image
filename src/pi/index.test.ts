@@ -1,0 +1,280 @@
+import assert from 'node:assert/strict';
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { after, beforeEach, test } from 'node:test';
+import { Value } from 'typebox/value';
+import { fakeComfy } from '../core/testing/fakeComfy.js';
+import { resolutionApp, txt2img } from '../core/testing/fixtures.js';
+
+// CONFIG_FILE and CACHE_FILE come from the home folder when the modules load.
+const home = mkdtempSync(path.join(os.tmpdir(), 'pi-comfy-pi-'));
+process.env.USERPROFILE = home;
+process.env.HOME = home;
+const configFile = path.join(home, '.pi', 'agent', 'wr-comfy-image.json');
+const cacheFile = path.join(
+  home,
+  '.pi',
+  'agent',
+  'cache',
+  'wr-comfy-image.json',
+);
+const realFetch = globalThis.fetch;
+after(() => {
+  globalThis.fetch = realFetch;
+  rmSync(home, { recursive: true, force: true });
+});
+
+interface Tool {
+  name: string;
+  description: string;
+  parameters: { properties: Record<string, { enum?: string[] }> };
+  outputSchema?: object;
+  defaultActive?: boolean;
+  exposure?: string;
+  namespace?: { name: string; instructions?: string };
+  executionMode?: string;
+  promptSnippet?: string;
+  promptGuidelines?: string[];
+  execute: (
+    id: string,
+    params: object,
+    signal: AbortSignal | undefined,
+    onUpdate: undefined,
+    ctx: { cwd: string; ui?: unknown },
+  ) => Promise<{ structuredContent?: unknown; content: { text: string }[] }>;
+}
+interface Command {
+  handler: (args: string, ctx: object) => Promise<void>;
+}
+
+function fakePi(active = ['read', 'codemode', 'mcp__x']) {
+  const state = {
+    tools: new Map<string, Tool>(),
+    registrations: [] as string[],
+    active: [...active],
+    commands: new Map<string, Command>(),
+    handlers: new Map<string, (e: object, ctx: object) => unknown>(),
+    notices: [] as string[],
+    selects: [] as string[][],
+    answers: [] as string[],
+  };
+  const api = {
+    registerTool: (t: Tool) => {
+      state.tools.set(t.name, t);
+      state.registrations.push(t.name);
+    },
+    getActiveTools: () => [...state.active],
+    setActiveTools: (names: string[]) => (state.active = [...names]),
+    registerCommand: (name: string, c: Command) => state.commands.set(name, c),
+    on: (event: string, h: (e: object, ctx: object) => unknown) =>
+      state.handlers.set(event, h),
+  };
+  const ctx = {
+    cwd: home,
+    hasUI: true,
+    ui: {
+      notify: (text: string) => state.notices.push(text),
+      select: (_title: string, options: string[]) => {
+        state.selects.push(options);
+        return Promise.resolve(state.answers.shift());
+      },
+      setStatus: () => undefined,
+    },
+  };
+  const run = async (command: string, args = ''): Promise<void> =>
+    state.commands.get(command)?.handler(args, ctx);
+  return { api, state, ctx, run };
+}
+
+async function load(
+  pi: ReturnType<typeof fakePi>,
+): Promise<ReturnType<typeof fakePi>> {
+  const { default: comfyImage } = await import('./index.js');
+  await comfyImage(pi.api as never);
+  await pi.state.handlers.get('session_start')?.({}, pi.ctx);
+  return pi;
+}
+
+const savedMode = (): unknown =>
+  (JSON.parse(readFileSync(configFile, 'utf8')) as { mode?: unknown }).mode;
+
+const writeConfig = (body: object): void => {
+  mkdirSync(path.dirname(configFile), { recursive: true });
+  writeFileSync(configFile, JSON.stringify(body));
+};
+
+beforeEach(() => {
+  rmSync(configFile, { force: true });
+  rmSync(cacheFile, { force: true });
+  fakeComfy();
+});
+
+test('all three tools register inactive in the comfy namespace', async () => {
+  const { state } = await load(fakePi());
+  for (const name of [
+    'comfy_workflow_inputs',
+    'comfy_generate',
+    'generate_image',
+  ]) {
+    const tool = state.tools.get(name);
+    assert.equal(tool?.defaultActive, false, name);
+    assert.equal(tool?.exposure, 'direct', name);
+    assert.equal(tool?.namespace?.name, 'comfy', name);
+    assert.ok(tool?.promptSnippet, name);
+  }
+  assert.ok(state.tools.get('comfy_generate')?.namespace?.instructions);
+});
+
+test('session start activates the configured tier', async () => {
+  writeConfig({ simple: { text: 'a' } });
+  const { state } = await load(fakePi());
+  assert.deepEqual(state.active, [
+    'read',
+    'codemode',
+    'mcp__x',
+    'generate_image',
+  ]);
+});
+
+test('switching tiers keeps every non-comfy tool as it was', async () => {
+  writeConfig({ mode: 'full', simple: { text: 'a' } });
+  const pi = await load(fakePi(['read', 'codemode', 'mcp__x']));
+  assert.deepEqual(pi.state.active, [
+    'read',
+    'codemode',
+    'mcp__x',
+    'comfy_workflow_inputs',
+    'comfy_generate',
+  ]);
+  await pi.run('comfy-mode', 'simple');
+  assert.deepEqual(pi.state.active, [
+    'read',
+    'codemode',
+    'mcp__x',
+    'generate_image',
+  ]);
+  await pi.run('comfy-mode', 'full');
+  assert.deepEqual(pi.state.active, [
+    'read',
+    'codemode',
+    'mcp__x',
+    'comfy_workflow_inputs',
+    'comfy_generate',
+  ]);
+  assert.equal(savedMode(), 'full');
+});
+
+test('tools register from the cache when ComfyUI is down', async () => {
+  await load(fakePi());
+  const server = fakeComfy();
+  server.up = false;
+  const pi = await load(fakePi());
+  assert.match(
+    pi.state.tools.get('comfy_generate')?.description ?? '',
+    /^a: /m,
+  );
+  assert.ok(pi.state.active.includes('comfy_generate'));
+});
+
+test('simple mode without apps asks for them and saves them', async () => {
+  const pi = await load(fakePi());
+  pi.state.answers.push('a', '(none)');
+  await pi.run('comfy-mode', 'simple');
+  assert.deepEqual(JSON.parse(readFileSync(configFile, 'utf8')), {
+    mode: 'simple',
+    simple: { text: 'a' },
+  });
+  assert.ok(pi.state.active.includes('generate_image'));
+  assert.deepEqual(pi.state.notices.at(-1), 'Simple mode on.');
+});
+
+test('/comfy-simple off switches to full and saves mode full', async () => {
+  writeConfig({ simple: { text: 'a' } });
+  const pi = await load(fakePi());
+  await pi.run('comfy-simple', 'off');
+  assert.equal(savedMode(), 'full');
+  assert.ok(pi.state.active.includes('comfy_generate'));
+  assert.equal(pi.state.notices.at(-1), 'Full tools on.');
+});
+
+test('simple tool schema follows the text app size inputs', async () => {
+  const server = fakeComfy({ 'r.app.json': resolutionApp() });
+  writeConfig({ simple: { text: 'r' } });
+  const pi = await load(fakePi());
+  const props = () =>
+    pi.state.tools.get('generate_image')?.parameters.properties ?? {};
+  assert.deepEqual(props().aspect_ratio?.enum, ['1:1', '3:2', '16:9']);
+  assert.deepEqual(props().size?.enum, ['1K', '2K', '4K']);
+
+  server.files['r.app.json'] = txt2img();
+  await pi.state.tools
+    .get('comfy_workflow_inputs')
+    ?.execute('1', {}, undefined, undefined, pi.ctx);
+  assert.equal(props().aspect_ratio, undefined);
+  assert.equal(props().size, undefined);
+});
+
+test('generate tools return structuredContent matching the output schema', async () => {
+  writeConfig({ simple: { text: 'a' } });
+  const pi = await load(fakePi());
+  for (const [name, params] of [
+    ['comfy_generate', { workflow: 'a', prompt: 'x' }],
+    ['generate_image', { prompt: 'x' }],
+  ] as const) {
+    const tool = pi.state.tools.get(name);
+    const result = await tool?.execute(
+      '1',
+      params,
+      undefined,
+      undefined,
+      pi.ctx,
+    );
+    assert.ok(tool?.outputSchema, name);
+    assert.ok(
+      Value.Check(tool.outputSchema as never, result?.structuredContent),
+      name,
+    );
+    assert.match(result?.content[0]?.text ?? '', /Saved 1 image/);
+  }
+});
+
+test('the description follows the workflow list, only when it changes', async () => {
+  const server = fakeComfy();
+  const pi = await load(fakePi());
+  const count = () =>
+    pi.state.registrations.filter((n) => n === 'comfy_generate').length;
+  const inputs = pi.state.tools.get('comfy_workflow_inputs');
+  assert.equal(count(), 1);
+  await inputs?.execute('1', {}, undefined, undefined, pi.ctx);
+  assert.equal(count(), 1, 'same list: nothing registered again');
+  server.files['b.app.json'] = txt2img();
+  await inputs?.execute('2', {}, undefined, undefined, pi.ctx);
+  assert.equal(count(), 2);
+  assert.match(
+    pi.state.tools.get('comfy_generate')?.description ?? '',
+    /^b: /m,
+  );
+  assert.ok(
+    pi.state.active.includes('comfy_generate'),
+    'still active after re-registering',
+  );
+});
+
+test('generation runs one at a time and every guideline names its tool', async () => {
+  const { state } = await load(fakePi());
+  for (const name of ['comfy_generate', 'generate_image']) {
+    const tool = state.tools.get(name);
+    assert.equal(tool?.executionMode, 'sequential', name);
+    assert.ok(tool?.promptGuidelines?.length, name);
+    for (const rule of tool?.promptGuidelines ?? []) {
+      assert.ok(rule.includes(name), `${name}: ${rule}`);
+    }
+  }
+});
