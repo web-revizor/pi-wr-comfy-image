@@ -6,6 +6,7 @@
 // --config  plugin config written to <tmp home>/.pi/agent/wr-comfy-image.json (default: {}); `@<file>` reads it
 //           from a file (JSON in arguments loses its quotes through pwsh).
 // --keep    keep the temporary folder.
+// --pi-arg  one more argument for pi, repeatable: --pi-arg --tools --pi-arg read
 // PI_BIN    pi executable (default: `pi` on PATH).
 // Result: test-results/pi-smoke/<timestamp>.json; exit 1 on any error, dialog or missing response.
 import { spawn, spawnSync } from 'node:child_process';
@@ -26,6 +27,7 @@ const args = process.argv.slice(2);
 let config = '{}';
 let keep = false;
 const commands = [];
+const piArgs = [];
 for (let i = 0; i < args.length; i++) {
   if (args[i] === '--config') {
     const value = args[++i];
@@ -33,6 +35,7 @@ for (let i = 0; i < args.length; i++) {
       ? readFileSync(value.slice(1), 'utf8')
       : value;
   } else if (args[i] === '--keep') keep = true;
+  else if (args[i] === '--pi-arg') piArgs.push(args[++i]);
   else commands.push(args[i]);
 }
 JSON.parse(config);
@@ -109,6 +112,7 @@ child = spawn(
     path.join(pkg, 'dist', 'pi-wr-comfy-image.js'),
     '-e',
     path.join(root, 'scripts', 'pi-smoke', 'probe.mjs'),
+    ...piArgs,
   ],
   {
     cwd: tmp,

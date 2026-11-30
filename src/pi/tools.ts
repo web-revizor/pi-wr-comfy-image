@@ -56,7 +56,6 @@ const ANNOTATIONS: ToolAnnotations = {
 const COMMON = {
   exposure: 'direct',
   namespace: COMFY_NAMESPACE,
-  defaultActive: false,
 } as const;
 
 /** A string schema limited to the given values; a plain enum every provider accepts. */

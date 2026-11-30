@@ -8,8 +8,8 @@ import { type ComfyCore, INSTALL_DIR } from '../core/index.js';
 export interface CommandDeps {
   core: ComfyCore;
   getConfig: () => Config;
-  /** Applies a changed config: saves nothing, re-registers and activates tools. */
-  apply: (config: Config) => void;
+  /** Applies a changed config (saves nothing): re-registers and activates tools; false when pi kept them off. */
+  apply: (config: Config) => boolean;
 }
 
 const SIMPLE_LABEL = 'Simple: one image tool, for small models';
@@ -54,10 +54,13 @@ export function registerCommands(pi: ExtensionAPI, deps: CommandDeps): void {
       }
     }
     saveConfig(tier === 'simple' ? { mode: tier, simple } : { mode: tier });
-    deps.apply({ ...config, mode: tier, simple });
+    const on = deps.apply({ ...config, mode: tier, simple });
+    const name = tier === 'simple' ? 'Simple mode' : 'Full tools';
     ctx.ui.notify(
-      tier === 'simple' ? 'Simple mode on.' : 'Full tools on.',
-      'info',
+      on
+        ? `${name} on.`
+        : `${name} saved. This session was started with a tool list that leaves them out; they apply in a session started without it.`,
+      on ? 'info' : 'warning',
     );
   };
 

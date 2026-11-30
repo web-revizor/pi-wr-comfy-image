@@ -54,7 +54,11 @@ interface Command {
   handler: (args: string, ctx: object) => Promise<void>;
 }
 
-function fakePi(active = ['read', 'codemode', 'mcp__x']) {
+/**
+ * Registration as pi does it: a newly registered tool becomes active unless it sets
+ * `defaultActive: false`, and with a tool list given at start (`--tools`) only listed ones do.
+ */
+function fakePi(active = ['read', 'codemode', 'mcp__x'], allowed?: string[]) {
   const state = {
     tools: new Map<string, Tool>(),
     registrations: [] as string[],
@@ -67,11 +71,19 @@ function fakePi(active = ['read', 'codemode', 'mcp__x']) {
   };
   const api = {
     registerTool: (t: Tool) => {
+      const isNew = !state.tools.has(t.name);
       state.tools.set(t.name, t);
       state.registrations.push(t.name);
+      const allowedHere = allowed
+        ? allowed.includes(t.name)
+        : t.defaultActive !== false;
+      if (isNew && allowedHere && !state.active.includes(t.name)) {
+        state.active.push(t.name);
+      }
     },
     getActiveTools: () => [...state.active],
-    setActiveTools: (names: string[]) => (state.active = [...names]),
+    setActiveTools: (names: string[]) =>
+      (state.active = names.filter((n) => !allowed || allowed.includes(n))),
     registerCommand: (name: string, c: Command) => state.commands.set(name, c),
     on: (event: string, h: (e: object, ctx: object) => unknown) =>
       state.handlers.set(event, h),
@@ -98,6 +110,7 @@ async function load(
 ): Promise<ReturnType<typeof fakePi>> {
   const { default: comfyImage } = await import('./index.js');
   await comfyImage(pi.api as never);
+  // pi fires it after loading the extensions.
   await pi.state.handlers.get('session_start')?.({}, pi.ctx);
   return pi;
 }
@@ -116,15 +129,15 @@ beforeEach(() => {
   fakeComfy();
 });
 
-test('all three tools register inactive in the comfy namespace', async () => {
+test('only the configured tier registers active, all in the comfy namespace', async () => {
   const { state } = await load(fakePi());
-  for (const name of [
-    'comfy_workflow_inputs',
-    'comfy_generate',
-    'generate_image',
-  ]) {
+  for (const [name, active] of [
+    ['comfy_workflow_inputs', true],
+    ['comfy_generate', true],
+    ['generate_image', false],
+  ] as const) {
     const tool = state.tools.get(name);
-    assert.equal(tool?.defaultActive, false, name);
+    assert.equal(tool?.defaultActive, active, name);
     assert.equal(tool?.exposure, 'direct', name);
     assert.equal(tool?.namespace?.name, 'comfy', name);
     assert.ok(tool?.promptSnippet, name);
@@ -132,7 +145,23 @@ test('all three tools register inactive in the comfy namespace', async () => {
   assert.ok(state.tools.get('comfy_generate')?.namespace?.instructions);
 });
 
-test('session start activates the configured tier', async () => {
+test('a tool list the user started pi with is respected', async () => {
+  const { state } = await load(fakePi(['read'], ['read']));
+  assert.deepEqual(state.active, ['read']);
+});
+
+test('switching in a session limited by --tools says the tools stay off', async () => {
+  writeConfig({ mode: 'full', simple: { text: 'a' } });
+  const pi = await load(fakePi(['read'], ['read']));
+  await pi.run('comfy-mode', 'simple');
+  assert.deepEqual(pi.state.active, ['read']);
+  assert.match(
+    pi.state.notices.at(-1) ?? '',
+    /^Simple mode saved\. This session was started with a tool list/,
+  );
+});
+
+test('the configured tier is active at start', async () => {
   writeConfig({ simple: { text: 'a' } });
   const { state } = await load(fakePi());
   assert.deepEqual(state.active, [

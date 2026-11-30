@@ -1,8 +1,9 @@
 /**
  * pi extension: image generation with the user's ComfyUI App Mode workflows.
  * Two tiers the user picks with `/comfy-mode`: `generate_image` (simple) or
- * `comfy_workflow_inputs` + `comfy_generate` (full). Both are registered at start and
- * switched without `/reload`; codemode scripts reach them in the `comfy` namespace.
+ * `comfy_workflow_inputs` + `comfy_generate` (full). Both are registered at start, the
+ * configured one active, and switched without `/reload`; codemode scripts reach them in the
+ * `comfy` namespace.
  */
 import type { ExtensionAPI } from '@earendil-works/pi-coding-agent';
 import { type Config, createCore, loadConfig } from '../core/index.js';
@@ -41,8 +42,14 @@ export default async function comfyImage(pi: ExtensionAPI): Promise<void> {
   const register = (): void => {
     registeredFor = fingerprint();
     const deps: ToolDeps = { core, afterCall: follow };
-    for (const tool of fullTools(deps)) pi.registerTool(tool);
-    pi.registerTool(simpleTool(deps, config.simple));
+    // Only the configured tier starts active; pi then also applies a tool list given with --tools.
+    for (const tool of fullTools(deps)) {
+      pi.registerTool({ ...tool, defaultActive: config.mode === 'full' });
+    }
+    pi.registerTool({
+      ...simpleTool(deps, config.simple),
+      defaultActive: config.mode === 'simple',
+    });
   };
   const follow = (): void => {
     if (fingerprint() !== registeredFor) register();
@@ -55,9 +62,7 @@ export default async function comfyImage(pi: ExtensionAPI): Promise<void> {
     apply: (next) => {
       config = next;
       follow();
-      activateTier(pi, config.mode);
+      return activateTier(pi, config.mode);
     },
   });
-  // pi keeps the active set when a tool is registered again, so only the start needs it.
-  pi.on('session_start', () => activateTier(pi, config.mode));
 }

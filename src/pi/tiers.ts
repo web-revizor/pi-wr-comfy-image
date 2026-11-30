@@ -13,8 +13,13 @@ export function nextActiveTools(active: string[], tier: Tier): string[] {
   ];
 }
 
-export function activateTier(pi: ExtensionAPI, tier: Tier): void {
+/** Returns false when pi kept the tier's tools off (a session started with `--tools` without them). */
+export function activateTier(pi: ExtensionAPI, tier: Tier): boolean {
   const active = pi.getActiveTools();
   const next = nextActiveTools(active, tier);
   if (next.join() !== active.join()) pi.setActiveTools(next);
+  const now = pi.getActiveTools();
+  return (tier === 'simple' ? SIMPLE_TOOLS : FULL_TOOLS).every((n) =>
+    now.includes(n),
+  );
 }
