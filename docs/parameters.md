@@ -49,7 +49,7 @@ size. They fill inputs the workflow exposes:
 | `long_side`                                                                            | —                                | 1K = 1024, 2K = 2048, 4K = 4096 px |
 | `width` and `height` on one node                                                       | splits the area in that ratio    | 1024², 2048², 4096² pixels         |
 
-Values are rounded to the input's step and kept within its range; the reply says when a value was limited. A ratio the
+Values are rounded to the input's step and kept within its range; the reply says when a value was limited. A workflow that enlarges the image after generating it (a hires step) gives a bigger file; the reply always gives the size of the saved image. A ratio the
 workflow does not offer is refused with the ones it has. A workflow without such inputs refuses the field, unless it
 takes an input image: then the size follows that image and the reply says so. A param that sets the same input wins
 over `aspect_ratio` and `size`. The `comfy_generate` description shows which workflows accept them.

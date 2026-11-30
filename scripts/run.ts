@@ -1,5 +1,5 @@
-// Runs one workflow through the same code path as the pi extension. Local only.
-// Usage: tsx scripts/run.ts [--repeat=N] [--free] <workflow> '<prompt>' ['<json params>'] [image files…]
+// Runs one workflow through the core's runner and size resolution, like the pi tools. Local only.
+// Usage: tsx scripts/run.ts [--repeat=N] [--free] [--aspect=W:H] [--size=1K|2K|4K] <workflow> '<prompt>' ['<json params>'|@file] [image files…]
 // Images go to test-results/runs/. --free unloads ComfyUI's models first, so
 // the first run loads them (cold) and later runs are warm; each later run adds
 // its index to the seeds given in the params, so ComfyUI cannot answer it from
@@ -14,12 +14,15 @@ import { ComfyClient } from '../src/core/comfy/client.js';
 import { loadConfig } from '../src/core/config.js';
 import { type InputBlock } from '../src/core/params.js';
 import { runWorkflow } from '../src/core/runner.js';
+import { pngSize, resolveSize } from '../src/core/size.js';
 
 const flags = process.argv.slice(2).filter((a) => a.startsWith('--'));
 const args = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 const repeat = Number(
   flags.find((f) => f.startsWith('--repeat='))?.split('=')[1] ?? 1,
 );
+const flag = (name: string): string | undefined =>
+  flags.find((f) => f.startsWith(`--${name}=`))?.split('=')[1];
 const [id = '', prompt, json, ...images] = args;
 const config = loadConfig();
 const client = new ComfyClient(config.url);
@@ -85,7 +88,18 @@ await sleep(600);
 const idleVramMiB = sampler.now();
 const seconds: number[] = [];
 const files: string[] = [];
-const params = (json ? JSON.parse(json) : {}) as Record<string, unknown>;
+// `@file` reads the params from a file: JSON in arguments loses its quotes through pwsh.
+const jsonText = json?.startsWith('@')
+  ? readFileSync(json.slice(1), 'utf8')
+  : json;
+const given = (jsonText ? JSON.parse(jsonText) : {}) as Record<string, unknown>;
+const size = resolveSize(
+  entry.inputs,
+  { aspectRatio: flag('aspect'), size: flag('size') },
+  new Set(Object.keys(given)),
+);
+for (const note of size.notes) console.log('note:', note);
+const params = { ...size.values, ...given };
 for (let run = 0; run < repeat; run++) {
   const runParams = Object.fromEntries(
     Object.entries(params).map(([k, v]) => [
@@ -109,7 +123,14 @@ for (let run = 0; run < repeat; run++) {
     );
     writeFileSync(file, Buffer.from(img.data, 'base64'));
     files.push(file);
-    console.log('wrote', file, '| comfy:', img.file);
+    const dims = pngSize(Buffer.from(img.data, 'base64'));
+    console.log(
+      'wrote',
+      file,
+      '| comfy:',
+      img.file,
+      dims ? `| ${dims.width}x${dims.height}` : '',
+    );
   }
   console.log('seeds', result.seeds, 'seconds', result.seconds);
 }
