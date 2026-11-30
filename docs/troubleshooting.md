@@ -36,7 +36,10 @@ or pass another file of the same family if a param selects it (`comfy_workflow_i
 **`Stop. Tell the user: …`** — the workflow failed twice in a row, so calls to it are refused for 2 minutes. Fix the
 reason given and try again after that, or `/reload`.
 
-**`no result after 600 s - ComfyUI keeps prompt <id>`** — the job keeps running in ComfyUI; raise `timeoutMs` in the
-config.
+**`no result after 600 s - ComfyUI keeps prompt <id>`** — the job ran longer than `timeoutMs` and keeps running in
+ComfyUI; raise `timeoutMs` in the config. Time spent waiting in ComfyUI's queue does not count.
+
+**`This workflow offers these aspect ratios: …`** / **`This workflow has a fixed size; leave out size.`** — the
+workflow does not expose that aspect ratio or any size input. Use a listed ratio, or leave the field out.
 
 **`cancelled (prompt <id>)`** — pi aborted the call; the plugin cancels only its own job (`/api/jobs/<id>/cancel`).

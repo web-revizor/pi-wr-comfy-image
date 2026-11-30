@@ -8,17 +8,19 @@
 [![built on Pi](https://img.shields.io/badge/built%20on-Pi-orange)](https://pi.dev)
 
 Generate images in [pi](https://github.com/earendil-works/pi) with your own ComfyUI workflows. Every **App Mode** workflow
-you save in ComfyUI that produces images can be run by the agent with one plain tool call — prompt, input images and any
-input App Mode exposes, no annotations needed. Simple enough for small models.
+you save in ComfyUI that produces images can be run by the agent with one plain tool call — prompt, input images, aspect
+ratio and size, and any input App Mode exposes, no annotations needed. You choose how much the agent gets: one simple
+tool for small models, or every workflow and param for capable ones, including scripts in pi's codemode.
 
 - Works with any workflow: the plugin converts ComfyUI's UI format itself (subgraphs, Set/Get nodes, reroutes, bypassed
   and muted nodes), checked node by node against ComfyUI's own frontend.
 - Inputs come from App Mode: what you exposed in the UI is what the agent can set, named after your node titles.
-- Images are saved into the current project under `.pi/images/`; the agent gets their paths (no image tokens) and reads a file only when it needs to look.
+- Images are saved into the current project under `.pi/images/`; you see them in pi's terminal, the agent gets their
+  paths (no image tokens) and reads a file only when it needs to look.
 
 ## Quick start
 
-Requirements: pi ≥ 1.0.1, Node 24, a running ComfyUI (≥ 0.38).
+Requirements: pi ≥ 1.0.1 (tested with 1.7.0), Node 24, a running ComfyUI (≥ 0.38).
 
 ```bash
 pi install npm:pi-wr-comfy-image
@@ -31,23 +33,24 @@ Run `/comfy-install-workflows` in pi to get the [ready-made workflows](#ready-ma
 ComfyUI, open a workflow, switch to App Mode, pick the inputs to expose and save it. Then ask the agent, e.g.
 "generate a lighthouse at sunset with comfyui qwen21_t2i, 16:9". It uses two tools:
 
-| Tool                    | What it does                                                           |
-| ----------------------- | ---------------------------------------------------------------------- |
-| `comfy_workflow_inputs` | lists the workflows and their params, one short line each              |
-| `comfy_generate`        | runs a workflow: `workflow`, `prompt`, `images` (file paths), `params` |
+| Tool                    | What it does                                                                                              |
+| ----------------------- | --------------------------------------------------------------------------------------------------------- |
+| `comfy_workflow_inputs` | lists the workflows and their params, one short line each                                                 |
+| `comfy_generate`        | runs a workflow: `workflow`, `prompt`, `images` (file paths), `aspect_ratio`, `size` (1K/2K/4K), `params` |
 
 ```json
 {
   "workflow": "pi-wr-comfy-image/qwen21_t2i",
   "prompt": "a lighthouse on a cliff at sunset, oil painting",
-  "params": {
-    "aspect_ratio": "16:9",
-    "seed": 42
-  }
+  "aspect_ratio": "16:9",
+  "size": "1K",
+  "params": { "seed": 42 }
 }
 ```
 
-Param names come from your node titles — see [Parameters](docs/parameters.md).
+Param names come from your node titles — see [Parameters](docs/parameters.md). In
+[codemode](docs/parameters.md#scripts-codemode) scripts the same tool returns the file paths, seeds and image size as an
+object, so a script can make a batch or edit its own results.
 
 ## Ready-made workflows
 
@@ -83,8 +86,9 @@ An edit can come back unchanged or oversharpened on some seeds. Run it again wit
 
 ## Simple mode for small models
 
-Small models often get tool arguments wrong. `/comfy-simple` lets you pick one workflow for creating images and one for
-editing them; the agent then has a single tool, `generate_image(prompt, image?)`.
+Small models often get tool arguments wrong. `/comfy-mode simple` lets you pick one workflow for creating images and one
+for editing them; the agent then has a single tool, `generate_image(prompt, image?, aspect_ratio?, size?)`.
+`/comfy-mode full` brings the full tools back. Both apply at once and are remembered for the next sessions.
 
 ![Requests to a small model in simple mode, and the images it made](https://raw.githubusercontent.com/web-revizor/pi-wr-comfy-image/main/docs/images/simple-mode.jpg)
 
@@ -95,8 +99,9 @@ The same small free model on the same requests, two runs each:
 | Watercolor picture | 4 and 3                | 0 and 0                  | 1 and 1                 | 0 and 0                   |
 | Edit a photo       | 6 and 3                | 1 and 0                  | 1 and 1                 | 0 and 0                   |
 
-In simple mode the agent cannot choose a workflow or change its params, so size and other settings stay as saved in the
-workflow. See [Configuration](docs/configuration.md#simple-mode).
+In simple mode the agent cannot choose a workflow or change its params beyond aspect ratio and size (when the workflow
+has inputs for them); everything else stays as saved in the workflow. See
+[Configuration](docs/configuration.md#simple-mode).
 
 ## Documentation
 

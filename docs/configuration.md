@@ -18,15 +18,21 @@ then the tools and the `/comfy-install-workflows` command are not registered.
 | `exclude`     | `[]`                    | globs on the file path under `workflows/`, including `.app.json`, case-insensitive: `*` within a folder, `**` across folders (`drafts/*`, `x.app.json`) |
 | `timeoutMs`   | `600000`                | how long one generation may take; after that the plugin stops waiting                                                                                   |
 | `promptInput` | `{}`                    | workflow name → the `<nodeId>.<widget>` key of an exposed input the prompt goes to (keys: `comfy_workflow_inputs` with `verbose: true`)                 |
+| `mode`        | `full`                  | `full` or `simple`: which tools the agent gets (below); `simple` when only a `simple` block is set                                                      |
+| `simple`      | —                       | the two workflows of simple mode (below)                                                                                                                |
 
 ## Simple mode
 
-For small models. The agent gets one tool, `generate_image(prompt, image?)`, instead of `comfy_workflow_inputs` and
-`comfy_generate`, so it has nothing to get wrong. Off by default. Turn it on with `/comfy-simple` in pi, which asks for
-the workflows and writes them to the config, or by hand:
+For small models. The agent gets one tool, `generate_image(prompt, image?, aspect_ratio?, size?)`, instead of
+`comfy_workflow_inputs` and `comfy_generate`, so it has little to get wrong. Off by default.
+
+`/comfy-mode simple` turns it on (the first time it asks for the workflows), `/comfy-mode full` brings the full tools
+back, and `/comfy-mode` alone asks. The change applies at once and is saved, so the next sessions start the same way.
+`/comfy-simple` always asks for the workflows again; `/comfy-simple off` is the same as `/comfy-mode full`. By hand:
 
 ```json
 {
+  "mode": "simple",
   "simple": {
     "text": "pi-wr-comfy-image/qwen21_t2i",
     "edit": "pi-wr-comfy-image/qwen21_edit"
@@ -34,9 +40,9 @@ the workflows and writes them to the config, or by hand:
 }
 ```
 
-`text` runs without an image, `edit` with one; either can be left out. Params stay as saved in the workflow and the seed
-is new on every run if the workflow randomizes it. `/comfy-simple off` brings the full tools back. Run `/reload` after
-either.
+`text` runs without an image, `edit` with one; either can be left out. `aspect_ratio` and `size` are offered only when
+the `text` workflow has inputs for them, and `aspect_ratio` lists the ratios it has. Other params stay as saved in the
+workflow, and the seed is new on every run if the workflow randomizes it.
 
 ## Prompt input
 

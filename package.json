@@ -28,15 +28,11 @@
   "pi": {
     "extensions": [
       "./dist"
-    ],
-    "skills": [
-      "./skills"
     ]
   },
   "files": [
     "dist",
     "workflows",
-    "skills",
     "README.md",
     "CHANGELOG.md",
     "LICENSE",

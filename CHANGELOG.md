@@ -1,5 +1,27 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- `aspect_ratio` ("16:9") and `size` ("1K", "2K", "4K") in `comfy_generate` and, when the workflow has inputs for them,
+  in `generate_image`. They work the same for every workflow; a value the workflow cannot take is refused with what it
+  can.
+- `/comfy-mode simple` and `/comfy-mode full` switch the image tools at once, without `/reload`, and are remembered.
+- The generated image shows in pi's terminal under the call, and the footer shows the job's place in ComfyUI's queue.
+- In codemode scripts `comfy_generate` returns the file paths, seeds, image size and notes as an object.
+- The reply gives the size of the saved image.
+
+### Changed
+
+- The timeout of a generation counts from when ComfyUI starts the job, not from when it was queued.
+- A missing or unreadable input image file no longer counts as a failure of the workflow.
+- `/comfy-simple off` keeps the chosen workflows, so `/comfy-mode simple` brings them back.
+
+### Removed
+
+- The `comfy-image` skill. Its rules are now part of the tools, where agents see them without opening anything.
+
 ## [0.4.0]
 
 ### Added

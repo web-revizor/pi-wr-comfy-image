@@ -1,13 +1,15 @@
 # Parameters
 
-`comfy_generate` takes four arguments:
+`comfy_generate` takes these arguments:
 
-| Argument   | Goes to                                                                                               |
-| ---------- | ----------------------------------------------------------------------------------------------------- |
-| `workflow` | the workflow name (path under ComfyUI's `workflows/` without `.app.json`)                             |
-| `prompt`   | the prompt input — the first multi-line text input App Mode exposes, or `promptInput` from the config |
-| `images`   | input image files for the `LoadImage` inputs, in App Mode order (see below)                           |
-| `params`   | any other input App Mode exposes, by name                                                             |
+| Argument       | Goes to                                                                                               |
+| -------------- | ----------------------------------------------------------------------------------------------------- |
+| `workflow`     | the workflow name (path under ComfyUI's `workflows/` without `.app.json`)                             |
+| `prompt`       | the prompt input — the first multi-line text input App Mode exposes, or `promptInput` from the config |
+| `images`       | input image files for the `LoadImage` inputs, in App Mode order (see below)                           |
+| `aspect_ratio` | `"W:H"`, e.g. `"16:9"`: the workflow's own aspect input (see [Size](#size))                           |
+| `size`         | `"1K"`, `"2K"` or `"4K"`: the workflow's own size input (see [Size](#size))                           |
+| `params`       | any other input App Mode exposes, by name                                                             |
 
 `images` takes paths relative to the project or absolute; png, jpg, webp or gif. More images than the workflow has
 image inputs are refused; an image input you do not fill keeps the file saved in the workflow (`example.png` in the
@@ -35,6 +37,23 @@ widget name when only one exposed input has it.
   names, choices or bound (`steps: must be ≤ 10000`), before anything is queued.
 - Inputs you do not set keep the value saved in the workflow.
 
+## Size
+
+`aspect_ratio` and `size` are the same for every workflow, so the agent does not need to know how a workflow sets its
+size. They fill inputs the workflow exposes:
+
+| The workflow exposes                                                                   | `aspect_ratio`                   | `size`                             |
+| -------------------------------------------------------------------------------------- | -------------------------------- | ---------------------------------- |
+| a choice of ratios (`ResolutionSelector`'s `aspect_ratio`, an `aspect` with `16:9`, …) | picks the choice with that ratio | —                                  |
+| `megapixels`                                                                           | —                                | 1K = 1, 2K = 4, 4K = 16 megapixels |
+| `long_side`                                                                            | —                                | 1K = 1024, 2K = 2048, 4K = 4096 px |
+| `width` and `height` on one node                                                       | splits the area in that ratio    | 1024², 2048², 4096² pixels         |
+
+Values are rounded to the input's step and kept within its range; the reply says when a value was limited. A ratio the
+workflow does not offer is refused with the ones it has. A workflow without such inputs refuses the field, unless it
+takes an input image: then the size follows that image and the reply says so. A param that sets the same input wins
+over `aspect_ratio` and `size`. The `comfy_generate` description shows which workflows accept them.
+
 ## Seeds
 
 An integer input saved with the `randomize` control gets a new value on every run unless you set it (`increment` and
@@ -48,10 +67,21 @@ Text only — the images themselves are not attached, so they cost no tokens; th
 ```
 Saved 1 image(s):
 - F:\my-project\.pi\images\pi-wr-comfy-image_qwen21_t2i-20261017-114204.png
+1360x768
 seed: 42
 33 s
 Read a file to look at it.
 ```
+
+In pi's terminal you see the image itself under the call, and the footer shows the job's place in ComfyUI's queue while
+it waits.
+
+## Scripts (codemode)
+
+With pi's [codemode](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/codemode.md) turned on (`pi --tools +codemode`), a script calls the same tools as
+`tools.comfy_generate({...})` and gets an object instead of the text: `{ files, app, seeds, width?, height?, seconds,
+notes }`. Several calls in `Promise.all` are fine: ComfyUI runs them one after another, and each one's timeout starts
+when its job starts. `describeNamespace("comfy")` returns the usage notes for scripts.
 
 ## What the agent knows without asking
 

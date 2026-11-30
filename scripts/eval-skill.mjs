@@ -1,8 +1,8 @@
-// Compares how a real model uses the tools with and without the comfy-image skill.
+// Compares how a real model uses the two tool tiers on fixed tasks.
 // Local only. Needs ComfyUI and an OpenAI-compatible server (default: the local
 // aggregator). Packs the tarball, runs pi from isolated agent dirs and writes the
 // calls of every run to test-results/skill-eval/<model>.json. Generates real images.
-// Modes: with_skill (advertised only), forced (/skill:comfy-image), without.
+// Modes: full (empty home, so the default full tools), simple (the real plugin config's simple block).
 // Usage: node scripts/eval-skill.mjs <model id> [repeats=2] [task|all] [modes]
 import { execFileSync, spawnSync } from 'node:child_process';
 import {
@@ -81,12 +81,9 @@ function prepare() {
     );
     return dir;
   };
-  const with_ = agent('with', source);
   return {
-    with_skill: with_,
-    forced: with_,
-    without: agent('without', { source, skills: [] }),
-    simple: agent('simple', { source, skills: [] }),
+    full: agent('full', source),
+    simple: agent('simple', source),
   };
 }
 
@@ -188,15 +185,13 @@ try {
     for (let n = 0; n < Number(repeats); n++) {
       for (const [mode, dir] of Object.entries(agents)) {
         if (modes && !modes.includes(mode)) continue;
-        const prompt = mode === 'forced' ? `/skill:comfy-image ${task}` : task;
-        const r = runOnce(dir, prompt, mode, `${name}-${mode}-${n + 1}`);
+        const r = runOnce(dir, task, mode, `${name}-${mode}-${n + 1}`);
         report.push({ task: name, mode, run: n + 1, ...r });
-        const gens = r.calls.filter((c) => c.tool === 'comfy_generate');
-        const read = r.calls.some((c) =>
-          JSON.stringify(c.args ?? '').includes('SKILL.md'),
+        const gens = r.calls.filter(
+          (c) => c.tool === 'comfy_generate' || c.tool === 'generate_image',
         );
         console.log(
-          `${name} ${mode} #${n + 1}: exit=${r.exit} ${r.seconds}s calls=${r.calls.length} gen=${gens.length} errors=${r.calls.filter((c) => c.isError).length} images=${r.images} skillRead=${read}`,
+          `${name} ${mode} #${n + 1}: exit=${r.exit} ${r.seconds}s calls=${r.calls.length} gen=${gens.length} errors=${r.calls.filter((c) => c.isError).length} images=${r.images}`,
         );
       }
     }
