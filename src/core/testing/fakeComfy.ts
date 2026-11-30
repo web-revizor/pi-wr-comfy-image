@@ -15,7 +15,12 @@ export interface FakeComfy {
   requests: string[];
 }
 
-const PNG = Buffer.from('89504e470d0a1a0a', 'hex');
+/** PNG signature and IHDR header of a 1368x768 image. */
+const PNG = Buffer.alloc(24);
+Buffer.from('89504e470d0a1a0a', 'hex').copy(PNG);
+PNG.write('IHDR', 12, 'ascii');
+PNG.writeUInt32BE(1368, 16);
+PNG.writeUInt32BE(768, 20);
 
 /** Replaces `fetch` with a ComfyUI that finishes every job at once with one image. Returns its state. */
 export function fakeComfy(

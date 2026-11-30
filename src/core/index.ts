@@ -20,11 +20,13 @@ import { type InstallResult, installWorkflows } from './install.js';
 import { type InputBlock, ParamsError } from './params.js';
 import { type Progress, runWorkflow } from './runner.js';
 import { saveImages } from './save.js';
+import { aspectRatios, hasSize, pngSize, resolveSize } from './size.js';
 
 export { CONFIG_FILE, type Config, loadConfig } from './config.js';
 export { INSTALL_DIR, type InstallResult } from './install.js';
 export { ParamsError } from './params.js';
 export { type Progress } from './runner.js';
+export { SIZES, type SizeName } from './size.js';
 
 /** Where generated images go, relative to the session's working directory. */
 export const IMAGES_DIR = path.join('.pi', 'images');
@@ -38,6 +40,10 @@ export interface AppSummary {
   takesImages: number;
   /** Model files or node types the server lacks. */
   missing: string[];
+  /** Ratios `aspect_ratio` accepts (`any` for a width / height pair); empty when the app has no aspect control. */
+  aspectRatios: string[];
+  /** Whether `size` changes the output size. */
+  hasSize: boolean;
 }
 
 export interface GenerateRequest {
@@ -46,6 +52,10 @@ export interface GenerateRequest {
   /** Input image files, relative to `cwd`. */
   images?: string[];
   params?: Record<string, string | number | boolean>;
+  /** `W:H`, e.g. `16:9`. */
+  aspectRatio?: string;
+  /** `1K`, `2K` or `4K`. */
+  size?: string;
 }
 
 export interface GenerateOutcome {
@@ -53,7 +63,11 @@ export interface GenerateOutcome {
   files: string[];
   app: string;
   seeds: Record<string, number>;
+  /** Size of the first saved image, when it is a PNG. */
+  width?: number;
+  height?: number;
   seconds: number;
+  /** What the app did differently from the request, e.g. a clamped size. */
   notes: string[];
 }
 
@@ -125,6 +139,8 @@ function summary(entry: CatalogEntry): AppSummary {
     ),
     takesImages: entry.inputs.filter((i) => i.kind === 'image').length,
     missing: entry.missing ?? [],
+    aspectRatios: aspectRatios(entry.inputs),
+    hasSize: hasSize(entry.inputs),
   };
 }
 
@@ -182,10 +198,24 @@ export function createCore(
       config,
     );
 
+    // Params may name an input by its short name or its key; either one wins over aspect_ratio / size.
+    const named = Object.keys(req.params ?? {});
+    const explicit = new Set(
+      entry.inputs
+        .filter((i) => named.includes(i.name) || named.includes(i.key))
+        .map((i) => i.name),
+    );
+    const size = resolveSize(
+      entry.inputs,
+      { aspectRatio: req.aspectRatio, size: req.size },
+      explicit,
+    );
+    const params = { ...size.values, ...req.params };
+
     const input: InputBlock[] = [];
     if (req.prompt) input.push({ type: 'text', text: req.prompt });
-    if (req.params && Object.keys(req.params).length) {
-      input.push({ type: 'text', text: JSON.stringify(req.params) });
+    if (Object.keys(params).length) {
+      input.push({ type: 'text', text: JSON.stringify(params) });
     }
     for (const file of req.images ?? []) input.push(readImage(o.cwd, file));
 
@@ -206,12 +236,15 @@ export function createCore(
       `${req.app.replaceAll('/', '_')}-${stamp(now())}`,
       result.images,
     );
+    const first = result.images[0];
+    const dims = first ? pngSize(Buffer.from(first.data, 'base64')) : undefined;
     return {
       files,
       app: req.app,
       seeds: result.seeds,
+      ...(dims ?? {}),
       seconds: result.seconds,
-      notes: [],
+      notes: size.notes,
     };
   };
 

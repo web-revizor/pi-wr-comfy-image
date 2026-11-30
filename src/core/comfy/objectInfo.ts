@@ -17,6 +17,7 @@ export interface WidgetSpec {
   choices?: string[];
   min?: number;
   max?: number;
+  step?: number;
   multiline?: boolean;
   /** The frontend stores a control mode (fixed / randomize / …) right after the value. */
   control: boolean;
@@ -96,6 +97,7 @@ function toWidgetKind(name: string, spec: InputSpec): WidgetSpec | undefined {
       kind: type === 'INT' ? 'int' : 'float',
       min: num('min'),
       max: num('max'),
+      step: num('step'),
       control,
     };
   }

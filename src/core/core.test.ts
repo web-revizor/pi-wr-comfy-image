@@ -6,7 +6,7 @@ import { after, test } from 'node:test';
 import { type Config } from './config.js';
 import { createCore, ParamsError } from './index.js';
 import { fakeComfy } from './testing/fakeComfy.js';
-import { txt2img } from './testing/fixtures.js';
+import { resolutionApp, txt2img } from './testing/fixtures.js';
 
 const realFetch = globalThis.fetch;
 const tmp = mkdtempSync(path.join(os.tmpdir(), 'pi-comfy-core-'));
@@ -97,6 +97,54 @@ test('apps come from the cache when ComfyUI is down', async () => {
   assert.deepEqual(
     (await offline.apps()).map((a) => a.id),
     ['a'],
+  );
+});
+
+test('aspect_ratio and size reach the app own inputs', async () => {
+  const server = fakeComfy({ 'r.app.json': resolutionApp() });
+  await core().generate(
+    { app: 'r', prompt: 'x', aspectRatio: '16:9', size: '2K' },
+    { cwd: tmp },
+  );
+  assert.deepEqual(
+    {
+      aspect: server.prompts[0]?.['7']?.inputs.aspect_ratio,
+      mp: server.prompts[0]?.['7']?.inputs.megapixels,
+    },
+    { aspect: '16:9 (Widescreen)', mp: 4 },
+  );
+});
+
+test('an explicit param wins over size', async () => {
+  const server = fakeComfy({ 'r.app.json': resolutionApp() });
+  await core().generate(
+    { app: 'r', prompt: 'x', size: '4K', params: { megapixels: 2 } },
+    { cwd: tmp },
+  );
+  assert.equal(server.prompts[0]?.['7']?.inputs.megapixels, 2);
+});
+
+test('the outcome reports the saved image size and the notes', async () => {
+  fakeComfy();
+  const outcome = await core().generate(
+    { app: 'a', prompt: 'x' },
+    { cwd: tmp },
+  );
+  assert.deepEqual(
+    { w: outcome.width, h: outcome.height },
+    { w: 1368, h: 768 },
+  );
+});
+
+test('apps list the aspect ratios and size they offer', async () => {
+  fakeComfy({ 'a.app.json': txt2img(), 'r.app.json': resolutionApp() });
+  const apps = await core().apps();
+  assert.deepEqual(
+    apps.map((a) => [a.id, a.aspectRatios, a.hasSize]),
+    [
+      ['a', [], false],
+      ['r', ['1:1', '3:2', '16:9'], true],
+    ],
   );
 });
 

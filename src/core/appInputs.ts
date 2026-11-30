@@ -20,6 +20,8 @@ export interface AppInput {
   choices?: string[];
   min?: number;
   max?: number;
+  /** Increment the widget accepts (`step` in object_info). */
+  step?: number;
   /** Saved control mode of a seed-like value (`randomize`, `fixed`, …). */
   control?: string;
 }
@@ -79,6 +81,7 @@ export function appInputs(workflow: UiWorkflow, info: ObjectInfo): AppInput[] {
     if (choices?.length && input.kind !== 'image') input.choices = choices;
     if (spec?.min !== undefined) input.min = spec.min;
     if (spec?.max !== undefined) input.max = spec.max;
+    if (spec?.step !== undefined) input.step = spec.step;
     const control = controls.get(widget);
     if (control) input.control = control;
     inputs.push(input);

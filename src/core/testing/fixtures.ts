@@ -90,6 +90,21 @@ export const info: ObjectInfo = {
     output: [],
     output_node: true,
   },
+  ResolutionSelector: {
+    input: {
+      required: {
+        aspect_ratio: [
+          ['1:1 (Square)', '3:2 (Photo)', '16:9 (Widescreen)'],
+          { default: '1:1 (Square)' },
+        ],
+        megapixels: ['FLOAT', { default: 1, min: 0.1, max: 16, step: 0.1 }],
+        multiple: ['INT', { default: 16, min: 8, max: 128, step: 4 }],
+      },
+    },
+    input_order: { required: ['aspect_ratio', 'megapixels', 'multiple'] },
+    output: ['INT', 'INT'],
+    output_node: false,
+  },
 };
 
 /** `info` plus a node with a dynamic combo: each option brings its own widgets. */
@@ -156,6 +171,30 @@ export function panelApp(): UiWorkflow {
 }
 
 /** Checkpoint -> prompt -> KSampler -> SaveImage, App Mode exposing prompt, seed, cfg. */
+/** `txt2img` whose latent size comes from a ResolutionSelector exposing aspect ratio and megapixels. */
+export function resolutionApp(): UiWorkflow {
+  const wf = txt2img();
+  wf.nodes.push({
+    id: 7,
+    type: 'ResolutionSelector',
+    title: 'Size',
+    widgets_values: ['1:1 (Square)', 1, 16],
+  });
+  const latent = wf.nodes.find((n) => n.id === 3);
+  if (latent) {
+    latent.inputs = [
+      { name: 'width', type: 'INT', link: 6, widget: { name: 'width' } },
+      { name: 'height', type: 'INT', link: 7, widget: { name: 'height' } },
+    ];
+  }
+  wf.links.push([6, 7, 0, 3, 0, 'INT'], [7, 7, 1, 3, 1, 'INT']);
+  wf.extra?.linearData?.inputs?.push(
+    ['7', 'aspect_ratio'],
+    ['7', 'megapixels'],
+  );
+  return wf;
+}
+
 export function txt2img(): UiWorkflow {
   return {
     nodes: [
