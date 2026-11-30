@@ -123,6 +123,29 @@ async function generate(
   }
 }
 
+/** Moves keys the schema does not declare into `params`, where a model meant them to go. */
+export function foldIntoParams(args: unknown, schema: TSchema): unknown {
+  if (!args || typeof args !== 'object' || Array.isArray(args)) return args;
+  const known = new Set(
+    Object.keys((schema as { properties: object }).properties),
+  );
+  const out: Record<string, unknown> = {};
+  const extra: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(args)) {
+    if (known.has(key)) out[key] = value;
+    else extra[key] = value;
+  }
+  if (!Object.keys(extra).length) return args;
+  const params = out.params;
+  out.params = {
+    ...extra,
+    ...(params && typeof params === 'object' && !Array.isArray(params)
+      ? params
+      : {}),
+  };
+  return out;
+}
+
 const list = (apps: AppSummary[], pick: (a: AppSummary) => string): string =>
   apps.map(pick).join(', ') || 'none yet';
 
@@ -224,6 +247,8 @@ export function fullTools(deps: ToolDeps): ToolDefinition<TSchema, unknown>[] {
           .join('\n') || 'none yet'
       }`,
     parameters: generateParams,
+    // Models often put workflow params beside `params` ({"seed": 42}); pi would drop them silently.
+    prepareArguments: (args) => foldIntoParams(args, generateParams) as never,
     execute: (_id, params, signal, onUpdate, ctx) =>
       generate(
         deps,

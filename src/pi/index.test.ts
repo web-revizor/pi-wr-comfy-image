@@ -296,6 +296,27 @@ test('the description follows the workflow list, only when it changes', async ()
   );
 });
 
+test('workflow params passed beside params are moved into params', async () => {
+  const server = fakeComfy();
+  const pi = await load(fakePi());
+  const tool = pi.state.tools.get('comfy_generate') as Tool & {
+    prepareArguments?: (args: unknown) => object;
+  };
+  const args = tool.prepareArguments?.({
+    workflow: 'a',
+    prompt: 'x',
+    seed: 42,
+    params: { cfg: 5 },
+  });
+  assert.deepEqual(args, {
+    workflow: 'a',
+    prompt: 'x',
+    params: { seed: 42, cfg: 5 },
+  });
+  await tool.execute('1', args ?? {}, undefined, undefined, pi.ctx);
+  assert.equal(server.prompts[0]?.['4']?.inputs.seed, 42);
+});
+
 test('an aborted run clears the status and cancels the job', async () => {
   // A run that is never aborted fails after this instead of hanging.
   writeConfig({ timeoutMs: 1500 });

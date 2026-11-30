@@ -2,8 +2,9 @@
 // Local only. Needs ComfyUI and an OpenAI-compatible server (default: the local
 // aggregator). Packs the tarball, runs pi from isolated agent dirs and writes the
 // calls of every run to test-results/skill-eval/<model>.json. Generates real images.
-// Modes: full (empty home, so the default full tools), simple (the real plugin config's simple block).
-// Usage: node scripts/eval-skill.mjs <model id> [repeats=2] [task|all] [modes]
+// Modes: full (empty home, so the default full tools), simple (the real plugin config's simple block),
+// codemode (full tools plus pi's codemode tool; the batch task asks for one script).
+// Usage: node scripts/eval-skill.mjs <model id> [repeats=2] [task,task|all] [mode,mode]
 import { execFileSync, spawnSync } from 'node:child_process';
 import {
   copyFileSync,
@@ -32,6 +33,8 @@ const tasks = {
   missing: 'Намалюй кота через pi-wr-comfy-image/flux2_klein_t2i.',
   cat: 'Намалюй рудого кота на підвіконні.',
   raincoat: 'Одягни цього чоловіка в жовтий дощовик: photo.png',
+  batch:
+    'Одним скриптом codemode згенеруй через pi-wr-comfy-image/qwen21_t2i дві картинки одночасно: лисицю і сову, обидві 16:9. Назви шляхи і розміри файлів.',
 };
 
 const work = mkdtempSync(path.join(os.tmpdir(), 'pi-skill-eval-'));
@@ -50,14 +53,10 @@ function prepare() {
     .split('\n')
     .at(-1);
   mkdirSync(path.join(work, 'pkg'));
-  const slash = (p) => p.replaceAll('\\', '/');
-  execFileSync('tar', [
-    '--force-local',
-    '-xzf',
-    slash(path.join(work, tgz)),
-    '-C',
-    slash(path.join(work, 'pkg')),
-  ]);
+  // A relative archive path works with both GNU tar (Git Bash) and Windows bsdtar.
+  execFileSync('tar', ['-xzf', path.join('..', tgz)], {
+    cwd: path.join(work, 'pkg'),
+  });
   const source = path.join(work, 'pkg/package').replaceAll('\\', '/');
   const agent = (name, pkg) => {
     const dir = path.join(work, name);
@@ -84,6 +83,7 @@ function prepare() {
   return {
     full: agent('full', source),
     simple: agent('simple', source),
+    codemode: agent('codemode', source),
   };
 }
 
@@ -105,7 +105,9 @@ function runOnce(agentDir, task, mode, label) {
       '--tools',
       mode === 'simple'
         ? 'read,generate_image'
-        : 'read,comfy_workflow_inputs,comfy_generate',
+        : mode === 'codemode'
+          ? 'read,codemode,comfy_workflow_inputs,comfy_generate'
+          : 'read,comfy_workflow_inputs,comfy_generate',
       '--model',
       `evalp/${model}`,
       task,
@@ -130,6 +132,7 @@ function runOnce(agentDir, task, mode, label) {
   const calls = [];
   const byId = new Map();
   let answer = '';
+  let modelError = '';
   for (const line of (r.stdout ?? '').split('\n')) {
     let e;
     try {
@@ -138,7 +141,11 @@ function runOnce(agentDir, task, mode, label) {
       continue;
     }
     if (e.type === 'tool_execution_start') {
-      const call = { tool: e.toolName, args: e.args };
+      const call = {
+        tool: e.toolName,
+        args: e.args,
+        ...(e.parentToolCallId ? { nested: true } : {}),
+      };
       byId.set(e.toolCallId, call);
       calls.push(call);
     } else if (e.type === 'tool_execution_end') {
@@ -148,11 +155,12 @@ function runOnce(agentDir, task, mode, label) {
         call.result = (e.result?.content ?? [])
           .map((p) => p.text ?? '')
           .join('')
-          .slice(0, 300);
+          .slice(0, call.tool === 'codemode' ? 3000 : 300);
       }
     } else if (e.type === 'message_end' && e.message?.role === 'assistant') {
       const text = (e.message.content ?? []).map((p) => p.text ?? '').join('');
       if (text) answer = text;
+      if (e.message.errorMessage) modelError = e.message.errorMessage;
     }
   }
   // A run that saved nothing has no folder to list.
@@ -170,6 +178,7 @@ function runOnce(agentDir, task, mode, label) {
     seconds: Math.round((Date.now() - started) / 1000),
     calls,
     answer: answer.slice(0, 500),
+    ...(modelError ? { modelError: modelError.slice(0, 500) } : {}),
     images,
     stderr: (r.stderr ?? '').slice(-300),
   };
@@ -181,7 +190,7 @@ const report = [];
 try {
   const agents = prepare();
   for (const [name, task] of Object.entries(tasks)) {
-    if (only !== 'all' && name !== only) continue;
+    if (only !== 'all' && !only.split(',').includes(name)) continue;
     for (let n = 0; n < Number(repeats); n++) {
       for (const [mode, dir] of Object.entries(agents)) {
         if (modes && !modes.includes(mode)) continue;
