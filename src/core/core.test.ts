@@ -26,6 +26,7 @@ const config: Config = {
   url: 'http://comfy',
   exclude: [],
   timeoutMs: 5000,
+  queueTimeoutMs: 0,
   promptInput: {},
   mode: 'full',
 };

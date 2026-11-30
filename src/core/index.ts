@@ -263,6 +263,9 @@ export function createCore(
       input,
       {
         timeoutMs: config.timeoutMs,
+        ...(config.queueTimeoutMs
+          ? { queueTimeoutMs: config.queueTimeoutMs }
+          : {}),
         signal: o.signal,
         onProgress: o.onProgress,
       },

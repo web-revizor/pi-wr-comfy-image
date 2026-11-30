@@ -128,6 +128,32 @@ test('the timeout starts when the job leaves the queue', async () => {
   assert.equal(result.images.length, 1);
 });
 
+test('a job stuck in the queue fails after queueTimeoutMs and leaves the queue', async () => {
+  const { client } = fakeClient(1_000_000);
+  client.queuePosition = () => Promise.resolve(1);
+  const cancelled: string[] = [];
+  client.cancel = (id: string) => {
+    cancelled.push(id);
+    return Promise.resolve();
+  };
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 2000);
+  try {
+    await assert.rejects(
+      runWorkflow(client, entry, workflow(), info, [], {
+        timeoutMs: 10,
+        queueTimeoutMs: 60,
+        pollMs: 5,
+        signal: controller.signal,
+      }),
+      /still in ComfyUI's queue after 0 s - removed prompt \S+ from the queue/,
+    );
+  } finally {
+    clearTimeout(timer);
+  }
+  assert.equal(cancelled.length, 1);
+});
+
 test('waiting leaves no abort listeners behind', async () => {
   const { signal } = new AbortController();
   let live = 0;

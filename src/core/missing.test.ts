@@ -9,6 +9,7 @@ const config: Config = {
   url: 'http://127.0.0.1:8188',
   exclude: [],
   timeoutMs: 1000,
+  queueTimeoutMs: 0,
   promptInput: {},
   mode: 'full',
 };

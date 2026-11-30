@@ -31,6 +31,8 @@ export interface RunResult {
 
 export interface RunOptions {
   timeoutMs: number;
+  /** How long the job may wait in ComfyUI's queue before it is removed from it; no limit when absent. */
+  queueTimeoutMs?: number;
   signal?: AbortSignal;
   random?: () => number;
   pollMs?: number;
@@ -97,6 +99,11 @@ function executionError(
   }
   return entry.status?.status_str === 'error' ? 'execution failed' : undefined;
 }
+
+const duration = (ms: number): string =>
+  ms >= 60_000
+    ? `${Math.round(ms / 60_000)} min`
+    : `${Math.round(ms / 1000)} s`;
 
 const sleep = (ms: number, signal?: AbortSignal): Promise<void> =>
   new Promise((resolve) => {
@@ -170,6 +177,15 @@ export async function runWorkflow(
         .queuePosition(promptId)
         .catch(() => undefined);
       if (queuePosition === undefined) deadline = Date.now() + opts.timeoutMs;
+      else if (
+        opts.queueTimeoutMs !== undefined &&
+        Date.now() - started > opts.queueTimeoutMs
+      ) {
+        await client.cancel(promptId).catch(() => undefined);
+        throw new RunError(
+          `still in ComfyUI's queue after ${duration(opts.queueTimeoutMs)} - removed prompt ${promptId} from the queue`,
+        );
+      }
     }
     if (deadline !== undefined && Date.now() > deadline) {
       throw new RunError(

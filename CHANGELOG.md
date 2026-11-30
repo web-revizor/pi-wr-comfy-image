@@ -13,6 +13,8 @@
 - The reply gives the size of the saved image.
 - A workflow name without its folder (`qwen21_t2i`) runs the one workflow it matches; the reply says which.
 - Workflow params written beside `params` (`"seed": 42`) are used instead of being dropped.
+- `queueTimeoutMs` in the config (default 30 min, `0` for no limit): a generation that waits longer in ComfyUI's
+  queue is taken out of it and fails, so an unattended run does not wait forever behind a stuck job.
 
 ### Changed
 

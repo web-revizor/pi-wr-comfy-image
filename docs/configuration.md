@@ -8,18 +8,20 @@ then the tools and the `/comfy-install-workflows` command are not registered.
   "url": "http://127.0.0.1:8188",
   "exclude": ["old/**", "*_draft*"],
   "timeoutMs": 600000,
+  "queueTimeoutMs": 1800000,
   "promptInput": { "my_workflow": "12.text" }
 }
 ```
 
-| Key           | Default                 | Meaning                                                                                                                                                 |
-| ------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `url`         | `http://127.0.0.1:8188` | ComfyUI server; a remote one works the same                                                                                                             |
-| `exclude`     | `[]`                    | globs on the file path under `workflows/`, including `.app.json`, case-insensitive: `*` within a folder, `**` across folders (`drafts/*`, `x.app.json`) |
-| `timeoutMs`   | `600000`                | how long one generation may take; after that the plugin stops waiting                                                                                   |
-| `promptInput` | `{}`                    | workflow name → the `<nodeId>.<widget>` key of an exposed input the prompt goes to (keys: `comfy_workflow_inputs` with `verbose: true`)                 |
-| `mode`        | `full`                  | `full` or `simple`: which tools the agent gets (below); `simple` when only a `simple` block is set                                                      |
-| `simple`      | —                       | the two workflows of simple mode (below)                                                                                                                |
+| Key              | Default                 | Meaning                                                                                                                                                 |
+| ---------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `url`            | `http://127.0.0.1:8188` | ComfyUI server; a remote one works the same                                                                                                             |
+| `exclude`        | `[]`                    | globs on the file path under `workflows/`, including `.app.json`, case-insensitive: `*` within a folder, `**` across folders (`drafts/*`, `x.app.json`) |
+| `timeoutMs`      | `600000`                | how long one generation may take; after that the plugin stops waiting                                                                                   |
+| `queueTimeoutMs` | `1800000`               | how long a generation may wait in ComfyUI's queue behind other jobs (30 min); after that it is taken out of the queue and fails. `0`: no limit          |
+| `promptInput`    | `{}`                    | workflow name → the `<nodeId>.<widget>` key of an exposed input the prompt goes to (keys: `comfy_workflow_inputs` with `verbose: true`)                 |
+| `mode`           | `full`                  | `full` or `simple`: which tools the agent gets (below); `simple` when only a `simple` block is set                                                      |
+| `simple`         | —                       | the two workflows of simple mode (below)                                                                                                                |
 
 ## Simple mode
 

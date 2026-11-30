@@ -63,3 +63,9 @@ test('saveConfig creates the file when there is none', () => {
   saveConfig({ mode: 'simple', simple: { text: 'a' } }, f);
   assert.equal(loadConfig(f).mode, 'simple');
 });
+
+test('queueTimeoutMs defaults to 30 min and 0 turns the limit off', () => {
+  assert.equal(loadConfig(file({})).queueTimeoutMs, 1_800_000);
+  assert.equal(loadConfig(file({ queueTimeoutMs: 0 })).queueTimeoutMs, 0);
+  assert.throws(() => loadConfig(file({ queueTimeoutMs: -1 })));
+});

@@ -25,6 +25,8 @@ const ConfigSchema = z
     exclude: z.array(z.string()).default([]),
     /** How long one generation may take before the plugin stops waiting. */
     timeoutMs: z.number().int().positive().default(600_000),
+    /** How long a generation may wait in ComfyUI's queue before it is removed from it; 0 = no limit. */
+    queueTimeoutMs: z.number().int().nonnegative().default(1_800_000),
     /** Per workflow: which input the prompt text goes to (`<nodeId>.<widget>`). */
     promptInput: z.record(z.string(), z.string()).default({}),
     /** Workflows the simple tool `generate_image` runs. */
