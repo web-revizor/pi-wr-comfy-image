@@ -142,6 +142,17 @@ export class ComfyClient {
     return Buffer.from(await res.arrayBuffer());
   }
 
+  /** 1-based place among the jobs waiting to start; undefined once running or done. */
+  async queuePosition(promptId: string): Promise<number | undefined> {
+    const res = await this.request('/queue');
+    const body = (await res.json()) as {
+      queue_pending?: [number, string, ...unknown[]][];
+    };
+    const pending = [...(body.queue_pending ?? [])].sort((a, b) => a[0] - b[0]);
+    const index = pending.findIndex((job) => job[1] === promptId);
+    return index < 0 ? undefined : index + 1;
+  }
+
   /** Dequeues or interrupts this one job only; a finished id is a no-op. */
   async cancel(promptId: string): Promise<void> {
     await this.request(`/api/jobs/${promptId}/cancel`, { method: 'POST' });

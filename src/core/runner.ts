@@ -34,8 +34,15 @@ export interface RunOptions {
   signal?: AbortSignal;
   random?: () => number;
   pollMs?: number;
-  /** Called on every poll with the seconds since the run started. */
-  onProgress?: (seconds: number) => void;
+  /** Called on every poll while the run is going. */
+  onProgress?: (progress: Progress) => void;
+}
+
+export interface Progress {
+  /** Seconds since the run was queued. */
+  seconds: number;
+  /** Place in ComfyUI's queue while the job waits to start. */
+  queuePosition?: number;
 }
 
 const MIME: Record<string, string> = {
@@ -148,14 +155,20 @@ export async function runWorkflow(
     throw err;
   }
 
-  const deadline = started + opts.timeoutMs;
+  // The timeout covers the run itself: jobs queued behind others (a batch) must not expire while waiting.
+  let deadline: number | undefined;
   let done: HistoryEntry | undefined;
   while (!done) {
     if (opts.signal?.aborted) {
       await client.cancel(promptId).catch(() => undefined);
       throw new RunError(`cancelled (prompt ${promptId})`);
     }
-    if (Date.now() > deadline) {
+    let queuePosition: number | undefined;
+    if (deadline === undefined) {
+      queuePosition = await client.queuePosition(promptId);
+      if (queuePosition === undefined) deadline = Date.now() + opts.timeoutMs;
+    }
+    if (deadline !== undefined && Date.now() > deadline) {
       throw new RunError(
         `no result after ${Math.round(opts.timeoutMs / 1000)} s - ComfyUI keeps prompt ${promptId}`,
       );
@@ -166,7 +179,10 @@ export async function runWorkflow(
     if (entryNow?.status?.completed) {
       done = entryNow;
     } else {
-      opts.onProgress?.(Math.round((Date.now() - started) / 1000));
+      opts.onProgress?.({
+        seconds: Math.round((Date.now() - started) / 1000),
+        ...(queuePosition === undefined ? {} : { queuePosition }),
+      });
       await sleep(opts.pollMs ?? 1000, opts.signal);
     }
   }

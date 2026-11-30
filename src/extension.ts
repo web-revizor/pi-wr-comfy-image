@@ -5,46 +5,19 @@
  * or, in simple mode, one `generate_image` tool over two configured workflows.
  * Commands: `/comfy-install-workflows` and `/comfy-simple`.
  */
-import { readFileSync } from 'node:fs';
-import path from 'node:path';
 import type { ExtensionAPI } from '@earendil-works/pi-coding-agent';
 import { Type } from 'typebox';
-import { describeInputs, summaryLine } from './core/appInputs.js';
+import { saveSimple, type SimpleMode } from './core/config.js';
 import {
-  buildCatalog,
-  type Catalog,
-  catalogEntry,
-  type CatalogEntry,
-  readCache,
-  writeCache,
-} from './core/catalog.js';
-import { ComfyClient } from './core/comfy/client.js';
-import {
-  CACHE_FILE,
-  type Config,
-  CONFIG_FILE,
+  type ComfyCore,
+  createCore,
+  type GenerateOutcome,
+  type GenerateRequest,
+  INSTALL_DIR,
   loadConfig,
-  saveSimple,
-  type SimpleMode,
-} from './core/config.js';
-import { FailureGuard } from './core/guard.js';
-import { INSTALL_DIR, installWorkflows } from './core/install.js';
-import { type InputBlock, ParamsError } from './core/params.js';
-import { runWorkflow } from './core/runner.js';
-import { saveImages } from './core/save.js';
+} from './core/index.js';
 
 const LOG = '[wr-comfy-image]';
-
-/** Where generated images go, relative to the session's working directory. */
-export const IMAGES_DIR = path.join('.pi', 'images');
-
-const MIME_BY_EXT: Record<string, string> = {
-  png: 'image/png',
-  jpg: 'image/jpeg',
-  jpeg: 'image/jpeg',
-  webp: 'image/webp',
-  gif: 'image/gif',
-};
 
 interface GenerateParams {
   workflow: string;
@@ -70,78 +43,61 @@ function message(err: unknown): string {
   return err instanceof Error ? err.message : String(err);
 }
 
-function stamp(date = new Date()): string {
-  const p = (n: number): string => String(n).padStart(2, '0');
-  return `${date.getFullYear()}${p(date.getMonth() + 1)}${p(date.getDate())}-${p(date.getHours())}${p(date.getMinutes())}${p(date.getSeconds())}`;
-}
-
-/** Reads an input image the agent named by path (relative to the project). */
-function readImage(cwd: string, file: string): InputBlock {
-  const full = path.resolve(cwd, file);
-  const ext = path.extname(full).slice(1).toLowerCase();
-  const mimeType = MIME_BY_EXT[ext];
-  if (!mimeType) throw new Error(`${file}: not a png, jpg, webp or gif image`);
-  try {
-    return {
-      type: 'image',
-      data: readFileSync(full).toString('base64'),
-      mimeType,
-    };
-  } catch (err) {
-    throw new Error(`${file}: ${message(err)}`, { cause: err });
-  }
+function resultText(outcome: GenerateOutcome): string {
+  const seeds = Object.values(outcome.seeds);
+  return [
+    `Saved ${outcome.files.length} image(s):`,
+    ...outcome.files.map((f) => `- ${f}`),
+    seeds.length ? `seed: ${seeds.join(', ')}` : '',
+    `${outcome.seconds} s`,
+    'Read a file to look at it.',
+  ]
+    .filter(Boolean)
+    .join('\n');
 }
 
 export default async function comfyImage(pi: ExtensionAPI): Promise<void> {
-  let config: Config;
+  let core: ComfyCore;
+  let simple: SimpleMode | undefined;
   try {
-    config = loadConfig();
+    const config = loadConfig();
+    simple = config.simple;
+    core = createCore(config);
   } catch (err) {
     console.error(`${LOG} ${message(err)} - tools not registered`);
     return;
   }
-  const client = new ComfyClient(config.url);
-  let catalog: Catalog | undefined;
-  let entries = readCache(CACHE_FILE);
-  /** The workflow list the registered tool descriptions were built from. */
-  let described: string | undefined;
-
-  const refresh = async (): Promise<CatalogEntry[]> => {
-    catalog = await buildCatalog(client, config);
-    entries = catalog.entries;
-    writeCache(CACHE_FILE, entries);
-    if (described !== undefined && described !== summaries()) registerTools();
-    return entries;
-  };
 
   try {
-    await refresh();
+    await core.refresh();
   } catch (err) {
     console.warn(
-      `${LOG} ${message(err)}; ${entries.length} workflows from the cache`,
+      `${LOG} ${message(err)}; ${core.cachedApps().length} workflows from the cache`,
     );
   }
 
-  const ids = (): string => entries.map((e) => e.id).join(', ') || 'none yet';
+  /** The workflow list the registered tool descriptions were built from. */
+  let described: string | undefined;
+  const ids = (): string =>
+    core
+      .cachedApps()
+      .map((a) => a.id)
+      .join(', ') || 'none yet';
   const summaries = (): string =>
-    entries
-      .map((e) =>
-        summaryLine(
-          e.id,
-          e.inputs,
-          e.inputs.find((i) => i.key === e.prompt),
-          e.missing,
-        ),
-      )
+    core
+      .cachedApps()
+      .map((a) => a.line)
       .join('\n') || 'none yet';
+  const followApps = (): void => {
+    if (described !== undefined && described !== summaries()) registerTools();
+  };
 
   pi.registerCommand('comfy-install-workflows', {
     description: `Copy the bundled minimal workflows (Qwen-Image 2.1; FLUX.2 klein, deprecated) into ComfyUI workflows/${INSTALL_DIR}/ (never overwrites) and list missing model files`,
     handler: async (_args, ctx) => {
       try {
-        const info = catalog?.info ?? (await client.objectInfo());
-        const result = await installWorkflows(client, info);
-        await refresh();
+        const result = await core.install();
+        followApps();
         const lines = [
           result.installed.length
             ? `Installed: ${result.installed.join(', ')}`
@@ -164,105 +120,34 @@ export default async function comfyImage(pi: ExtensionAPI): Promise<void> {
     },
   });
 
-  const failures = new FailureGuard();
-
-  const noSuchWorkflow = (name: string): string => {
-    const close = entries.filter((e) => e.id.endsWith(`/${name}`));
-    return close.length === 1
-      ? `No ComfyUI workflow "${name}". Did you mean "${close[0]?.id}"? Use the full name.`
-      : `No ComfyUI workflow "${name}". Use one of these names exactly: ${ids()}`;
-  };
-
-  const runGeneration = async (
-    params: GenerateParams,
-    signal: AbortSignal | undefined,
-    onUpdate: UpdateCallback | undefined,
-    cwd: string,
-  ): Promise<GenerateResult> => {
-    // A workflow added after startup is not in the catalog yet.
-    if (!catalog || !entries.some((e) => e.id === params.workflow)) {
-      await refresh();
-    }
-    const current = catalog;
-    const cached = entries.find((e) => e.id === params.workflow);
-    if (!current || !cached)
-      throw new ParamsError(noSuchWorkflow(params.workflow));
-    // The workflow may have been edited in ComfyUI since the catalog was read.
-    const workflow = await client.readWorkflow(cached.file);
-    const entry = catalogEntry(
-      cached.file,
-      cached.modified,
-      workflow,
-      current.info,
-      config,
-    );
-
-    const input: InputBlock[] = [];
-    if (params.prompt) input.push({ type: 'text', text: params.prompt });
-    if (params.params && Object.keys(params.params).length) {
-      input.push({ type: 'text', text: JSON.stringify(params.params) });
-    }
-    for (const file of params.images ?? []) input.push(readImage(cwd, file));
-
-    const result = await runWorkflow(
-      client,
-      entry,
-      workflow,
-      current.info,
-      input,
-      {
-        timeoutMs: config.timeoutMs,
-        signal,
-        onProgress: (seconds) =>
-          onUpdate?.({
-            content: [{ type: 'text', text: `Generating... ${seconds} s` }],
-            details: { files: [], seeds: {}, seconds },
-          }),
-      },
-    );
-
-    const saved = saveImages(
-      path.join(cwd, IMAGES_DIR),
-      `${params.workflow.replaceAll('/', '_')}-${stamp()}`,
-      result.images,
-    );
-    const seeds = Object.values(result.seeds);
-    const summary = [
-      `Saved ${saved.length} image(s):`,
-      ...saved.map((f) => `- ${f}`),
-      seeds.length ? `seed: ${seeds.join(', ')}` : '',
-      `${result.seconds} s`,
-      'Read a file to look at it.',
-    ]
-      .filter(Boolean)
-      .join('\n');
-    // Paths only: an image in the result costs tokens on every later turn,
-    // and the model can read the file when it needs to look.
-    return {
-      content: [{ type: 'text', text: summary }],
-      details: { files: saved, seeds: result.seeds, seconds: result.seconds },
-    };
-  };
-
   const generate = async (
-    params: GenerateParams,
+    req: GenerateRequest,
     signal: AbortSignal | undefined,
     onUpdate: UpdateCallback | undefined,
     cwd: string,
   ): Promise<GenerateResult> => {
-    failures.check(params.workflow);
     try {
-      const result = await runGeneration(params, signal, onUpdate, cwd);
-      failures.succeed(params.workflow);
-      return result;
-    } catch (err) {
-      // A wrong param is answered with its fix; only real failures count.
-      if (err instanceof ParamsError || signal?.aborted) throw err;
-      failures.fail(params.workflow, message(err));
-      throw new Error(
-        `${message(err)}\nDo not change other params to get around this. If it fails again, tell the user.`,
-        { cause: err },
-      );
+      const outcome = await core.generate(req, {
+        cwd,
+        signal,
+        onProgress: (p) =>
+          onUpdate?.({
+            content: [{ type: 'text', text: `Generating... ${p.seconds} s` }],
+            details: { files: [], seeds: {}, seconds: p.seconds },
+          }),
+      });
+      // Paths only: an image in the result costs tokens on every later turn,
+      // and the model can read the file when it needs to look.
+      return {
+        content: [{ type: 'text', text: resultText(outcome) }],
+        details: {
+          files: outcome.files,
+          seeds: outcome.seeds,
+          seconds: outcome.seconds,
+        },
+      };
+    } finally {
+      followApps();
     }
   };
 
@@ -290,31 +175,11 @@ export default async function comfyImage(pi: ExtensionAPI): Promise<void> {
         _toolCallId,
         params: { workflow?: string; verbose?: boolean },
       ) {
-        try {
-          await refresh();
-        } catch {
-          // Offline: describe what the cache knows.
-        }
-        const list = params.workflow
-          ? entries.filter((e) => e.id === params.workflow)
-          : entries;
-        const text = list.length
-          ? list
-              .map((e) =>
-                describeInputs(
-                  e.id,
-                  e.inputs,
-                  e.inputs.find((i) => i.key === e.prompt),
-                  params.verbose,
-                  e,
-                ),
-              )
-              .join('\n\n')
-          : `No ComfyUI workflow${params.workflow ? ` "${params.workflow}"` : 's'}. ` +
-            `Available: ${ids()}. They come from ComfyUI App Mode (${config.url}); settings: ${CONFIG_FILE}`;
+        const text = await core.describe(params.workflow, params.verbose);
+        followApps();
         return {
           content: [{ type: 'text', text }],
-          details: { count: list.length },
+          details: { count: core.cachedApps().length },
         };
       },
     });
@@ -361,11 +226,21 @@ export default async function comfyImage(pi: ExtensionAPI): Promise<void> {
         ),
       }),
       execute: (_toolCallId, params: GenerateParams, signal, onUpdate, ctx) =>
-        generate(params, signal, onUpdate, ctx.cwd),
+        generate(
+          {
+            app: params.workflow,
+            prompt: params.prompt,
+            images: params.images,
+            params: params.params,
+          },
+          signal,
+          onUpdate,
+          ctx.cwd,
+        ),
     });
   };
 
-  const registerSimpleTool = (simple: SimpleMode): void => {
+  const registerSimpleTool = (mode: SimpleMode): void => {
     described = summaries();
     pi.registerTool({
       name: 'generate_image',
@@ -394,15 +269,15 @@ export default async function comfyImage(pi: ExtensionAPI): Promise<void> {
         onUpdate,
         ctx,
       ) => {
-        const workflow = params.image ? simple.edit : simple.text;
-        if (!workflow) {
+        const app = params.image ? mode.edit : mode.text;
+        if (!app) {
           throw new Error(
             `Stop. Tell the user: no workflow is set for ${params.image ? 'editing' : 'creating'} images; run /comfy-simple.`,
           );
         }
         return generate(
           {
-            workflow,
+            app,
             prompt: params.prompt,
             images: params.image ? [params.image] : [],
           },
@@ -424,11 +299,12 @@ export default async function comfyImage(pi: ExtensionAPI): Promise<void> {
           ctx.ui.notify('Simple mode off. Run /reload to apply.', 'info');
           return;
         }
-        await refresh();
         const none = '(none)';
         const names = [
           none,
-          ...entries.filter((e) => !e.missing).map((e) => e.id),
+          ...(await core.apps())
+            .filter((a) => !a.missing.length)
+            .map((a) => a.id),
         ];
         const pick = async (title: string): Promise<string | undefined> => {
           const choice = await ctx.ui.select(title, names);
@@ -451,7 +327,6 @@ export default async function comfyImage(pi: ExtensionAPI): Promise<void> {
     },
   });
 
-  const { simple } = config;
   const registerTools = simple
     ? (): void => registerSimpleTool(simple)
     : registerFullTools;

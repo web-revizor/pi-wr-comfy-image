@@ -27,6 +27,7 @@ function fakeClient(polls: number): {
     history: () => Promise.resolve(left-- > 0 ? undefined : finished),
     view: () => Promise.resolve(Buffer.from('png')),
     cancel: () => Promise.resolve(),
+    queuePosition: () => Promise.resolve(undefined),
   } as unknown as ComfyClient;
   return { client, uploads };
 }
@@ -72,9 +73,44 @@ test('progress is reported on every poll while the run is going', async () => {
   await runWorkflow(fakeClient(2).client, entry, workflow(), info, [], {
     timeoutMs: 5000,
     pollMs: 1,
-    onProgress: (s) => seen.push(s),
+    onProgress: (p) => seen.push(p.seconds),
   });
   assert.equal(seen.length, 2);
+});
+
+test('progress reports the queue position while pending', async () => {
+  const { client } = fakeClient(3);
+  const positions = [2, 1];
+  let asked = 0;
+  client.queuePosition = () => {
+    asked++;
+    return Promise.resolve(positions.shift());
+  };
+  const seen: (number | undefined)[] = [];
+  await runWorkflow(client, entry, workflow(), info, [], {
+    timeoutMs: 5000,
+    pollMs: 1,
+    onProgress: (p) => seen.push(p.queuePosition),
+  });
+  assert.deepEqual(seen, [2, 1, undefined]);
+  assert.equal(asked, 3, 'the queue is not asked again once the job left it');
+});
+
+test('the timeout starts when the job leaves the queue', async () => {
+  const { client } = fakeClient(1000);
+  const pendingUntil = Date.now() + 80;
+  client.queuePosition = () =>
+    Promise.resolve(Date.now() < pendingUntil ? 1 : undefined);
+  let left = -1;
+  client.history = () => {
+    if (left < 0 && Date.now() >= pendingUntil) left = 2;
+    return Promise.resolve(left-- === 0 ? finished : undefined);
+  };
+  const result = await runWorkflow(client, entry, workflow(), info, [], {
+    timeoutMs: 50,
+    pollMs: 5,
+  });
+  assert.equal(result.images.length, 1);
 });
 
 test('waiting leaves no abort listeners behind', async () => {
