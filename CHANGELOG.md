@@ -1,5 +1,12 @@
 # Changelog
 
+## [Unreleased]
+
+### Security
+
+- The bundled zod is 4.6.7 (GHSA-mrhx-c7xc-m3w5: memory use on very large arrays). The plugin uses zod only to read
+  its own config file.
+
 ## [0.6.0]
 
 ### Added
