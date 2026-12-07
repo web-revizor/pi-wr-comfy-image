@@ -112,6 +112,33 @@ test('choices match by full value, short form or unique prefix, numbers may be q
   assert.equal(r.values.get('4.seed'), 7);
 });
 
+test('choices match with other punctuation, dashes and spacing, but not when two fit', () => {
+  const steps: AppInput = {
+    key: '9.model_steps',
+    name: 'model_steps',
+    label: 'Model',
+    kind: 'combo',
+    default: 'Klein Base · 25 steps',
+    choices: [
+      'Klein Base · 25 steps',
+      'Klein Base · 50 steps',
+      'Klein Distilled · 8 steps',
+    ],
+  };
+  const pick = (value: string): unknown =>
+    resolveParams(
+      [{ type: 'text', text: JSON.stringify({ model_steps: value }) }],
+      [steps],
+      undefined,
+    ).values.get('9.model_steps');
+  assert.equal(pick('Klein Base - 25 steps'), 'Klein Base · 25 steps');
+  assert.equal(pick('klein base 50 steps'), 'Klein Base · 50 steps');
+  assert.equal(pick('Klein  Distilled — 8 steps'), 'Klein Distilled · 8 steps');
+  assert.equal(pick('klein distilled'), 'Klein Distilled · 8 steps');
+  assert.throws(() => pick('Klein Base'), ParamsError);
+  assert.throws(() => pick('Klein Base 2 steps'), ParamsError);
+});
+
 test('plain text goes to the prompt, a JSON block sets inputs by key or alias', () => {
   const r = resolveParams(
     [

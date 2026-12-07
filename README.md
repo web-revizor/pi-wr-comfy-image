@@ -20,7 +20,7 @@ tool for small models, or every workflow and param for capable ones, including s
 
 ## Quick start
 
-Requirements: pi ≥ 1.7.0, Node 24, a running ComfyUI (≥ 0.38; tested with 0.46.4).
+Requirements: pi ≥ 1.7.0, Node 24, a running ComfyUI (≥ 0.38; tested with 0.47.0).
 
 ```bash
 pi install npm:pi-wr-comfy-image
@@ -54,13 +54,15 @@ object, so a script can make a batch or edit its own results.
 
 ## Ready-made workflows
 
-No App Mode workflows yet? Run `/comfy-install-workflows` in pi: it copies four minimal workflows (core nodes only)
+No App Mode workflows yet? Run `/comfy-install-workflows` in pi: it copies six minimal workflows (core nodes only)
 into ComfyUI's `workflows/pi-wr-comfy-image/` and never overwrites a file that is already there.
 
 | Workflow                             | What it does                                |
 | ------------------------------------ | ------------------------------------------- |
 | `pi-wr-comfy-image/flux2_klein_t2i`  | FLUX.2 klein 4B, text to image (deprecated) |
 | `pi-wr-comfy-image/flux2_klein_edit` | FLUX.2 klein 4B, edit an image (deprecated) |
+| `pi-wr-comfy-image/flux3_klein_t2i`  | FLUX.3 klein, text to image                 |
+| `pi-wr-comfy-image/flux3_klein_edit` | FLUX.3 klein, edit an image                 |
 | `pi-wr-comfy-image/qwen21_t2i`       | Qwen-Image 2.1, text to image               |
 | `pi-wr-comfy-image/qwen21_edit`      | Qwen-Image 2.1, edit an image               |
 
@@ -128,6 +130,6 @@ own cards. To see this plugin's view, add the tools to its `excludeRenderers` in
 ## License
 
 [Apache License 2.0](LICENSE); keep the [NOTICE](NOTICE) file when redistributing. The package bundles
-[zod](THIRD_PARTY_NOTICES.md) (MIT). ComfyUI, pi, FLUX.2 and Qwen-Image are separate projects of their respective owners;
-the models have their own licenses — Qwen-Image 2.1 is for non-commercial use only (see
+[zod](THIRD_PARTY_NOTICES.md) (MIT). ComfyUI, pi, FLUX.2, FLUX.3 and Qwen-Image are separate projects of their respective owners;
+the models have their own licenses — Qwen-Image 2.1 and FLUX.3 klein limit commercial use (see
 [Model licenses](docs/workflows.md#model-licenses)).

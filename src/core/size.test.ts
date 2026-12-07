@@ -99,6 +99,15 @@ test('size sets megapixels: 1K 1, 2K 4, 4K 16', () => {
   }
 });
 
+test('a megapixels field of a dynamic combo is a size control', () => {
+  const field: AppInput = {
+    ...megapixels,
+    key: '13.resolution.megapixels',
+  };
+  assert.equal(sizeControls([field]).size, field);
+  assert.equal(resolveSize([field], { size: '2K' }, none).values.megapixels, 4);
+});
+
 test('size sets long_side, clamped to its max and noted', () => {
   const r = resolveSize([longSide], { size: '4K' }, none);
   assert.equal(r.values.long_side, 2048);

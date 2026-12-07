@@ -1,5 +1,21 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- Bundled workflows `flux3_klein_t2i` and `flux3_klein_edit` (FLUX.3 klein, 16 steps, ComfyUI 0.47 or newer); run
+  `/comfy-install-workflows` to get them. FLUX.3 klein has its own license: see
+  [Model licenses](docs/workflows.md#model-licenses).
+
+### Changed
+
+- A choice written with other punctuation or spacing (`"Klein Base - 25 steps"` for `"Klein Base · 25 steps"`) is
+  accepted when only one choice fits.
+- `aspect_ratio` / `size` also find a `megapixels` field inside a node's option (such as `resolution` of
+  `ReferenceMultiLatent`).
+- The agent is told to write the prompt of a new image as a full caption, expanding a short request.
+
 ## [0.5.0]
 
 ### Added

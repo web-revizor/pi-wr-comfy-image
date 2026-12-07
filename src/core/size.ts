@@ -39,6 +39,9 @@ function ratioOf(text: string): [number, number] | undefined {
 const nodeOf = (input: AppInput): string =>
   input.key.slice(0, input.key.indexOf('.'));
 
+/** The widget's own name; for a field of a dynamic combo ("resolution.megapixels") its last part. */
+const fieldOf = (key: string): string => widgetOf(key).split('.').pop() ?? '';
+
 function only(list: AppInput[]): AppInput | undefined {
   return list.length === 1 ? list[0] : undefined;
 }
@@ -53,7 +56,7 @@ export function sizeControls(inputs: AppInput[]): SizeControls {
   );
   const size = only(
     inputs.filter((i) => {
-      const w = widgetOf(i.key);
+      const w = fieldOf(i.key);
       return (
         (w === 'megapixels' && (i.kind === 'float' || i.kind === 'int')) ||
         (w === 'long_side' && i.kind === 'int')
@@ -187,7 +190,7 @@ export function resolveSize(
   if (size) {
     if (!c.size) missing('size', 'size', 'size');
     else if (!explicit.has(c.size.name)) {
-      const mp = widgetOf(c.size.key) === 'megapixels';
+      const mp = fieldOf(c.size.key) === 'megapixels';
       values[c.size.name] = fit(
         c.size,
         mp ? MEGAPIXELS[size] : LONG_SIDE[size],

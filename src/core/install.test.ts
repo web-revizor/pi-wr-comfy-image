@@ -51,6 +51,8 @@ test('bundled workflows go into their own folder, existing files are kept', asyn
   assert.deepEqual(bundled.sort(), [
     'flux2_klein_edit.app.json',
     'flux2_klein_t2i.app.json',
+    'flux3_klein_edit.app.json',
+    'flux3_klein_t2i.app.json',
     'qwen21_edit.app.json',
     'qwen21_t2i.app.json',
   ]);
@@ -58,7 +60,7 @@ test('bundled workflows go into their own folder, existing files are kept', asyn
   const { client, written } = fakeClient([kept]);
   const result = await installWorkflows(client, loaders);
   assert.deepEqual(result.kept, [kept]);
-  assert.equal(result.installed.length, 3);
+  assert.equal(result.installed.length, 5);
   assert.deepEqual(written, result.installed);
   assert.ok(written.every((p) => p.startsWith(`${INSTALL_DIR}/`)));
 });
@@ -67,7 +69,9 @@ test('model files the server lacks are listed once, with where to put them', asy
   const { client } = fakeClient([]);
   const { missing } = await installWorkflows(client, loaders);
   assert.deepEqual(missing.map((m) => `${m.directory}/${m.name}`).sort(), [
+    'diffusion_models/flux3-image-klein-int8-convrot.safetensors',
     'diffusion_models/qwen_image_2.1_int8_convrot.safetensors',
+    'text_encoders/qwen3vl_4b_int8_convrot.safetensors',
     'text_encoders/qwen3vl_8b_int8_convrot.safetensors',
     'vae/qwen_image_2.1_vae_bf16.safetensors',
   ]);

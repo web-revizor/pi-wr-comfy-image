@@ -47,15 +47,31 @@ function allowedKeys(inputs: AppInput[]): string {
   return inputs.map((i) => i.name).join(', ');
 }
 
-/** The full choice for an exact value, its short form, or a unique prefix. */
+/** Lower case, punctuation and runs of spaces as one space: "Base · 25" and "base - 25" compare equal. */
+function looseForm(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim();
+}
+
+/**
+ * The full choice for an exact value, its short form, or a unique prefix;
+ * then the same with punctuation and spacing ignored.
+ */
 function matchChoice(choices: string[], value: string): string | undefined {
-  const v = value.trim().toLowerCase();
-  const exact = choices.find(
-    (c) => c.toLowerCase() === v || shortChoice(c).toLowerCase() === v,
-  );
-  if (exact !== undefined) return exact;
-  const prefixed = choices.filter((c) => c.toLowerCase().startsWith(v));
-  return prefixed.length === 1 ? prefixed[0] : undefined;
+  const strict = (s: string): string => s.trim().toLowerCase();
+  for (const form of [strict, looseForm]) {
+    const v = form(value);
+    if (form === looseForm && !v) break;
+    const exact = choices.find(
+      (c) => form(c) === v || form(shortChoice(c)) === v,
+    );
+    if (exact !== undefined) return exact;
+    const prefixed = choices.filter((c) => form(c).startsWith(v));
+    if (prefixed.length === 1) return prefixed[0];
+  }
+  return undefined;
 }
 
 function checkValue(input: AppInput, value: unknown): unknown {

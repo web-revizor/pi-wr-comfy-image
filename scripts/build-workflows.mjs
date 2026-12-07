@@ -45,6 +45,25 @@ const KLEIN4B = {
   },
 };
 
+const FLUX3_REPO = `${HF}/black-forest-labs/flux-3-image-klein-comfy/resolve/main`;
+const KLEIN3 = {
+  unet: {
+    name: 'flux3-image-klein-int8-convrot.safetensors',
+    directory: 'diffusion_models',
+    url: `${FLUX3_REPO}/diffusion_models/flux3-image-klein-int8-convrot.safetensors`,
+  },
+  clip: {
+    name: 'qwen3vl_4b_int8_convrot.safetensors',
+    directory: 'text_encoders',
+    url: `${FLUX3_REPO}/text_encoders/qwen3vl_4b_int8_convrot.safetensors`,
+  },
+  vae: {
+    name: 'flux2-vae.safetensors',
+    directory: 'vae',
+    url: `${FLUX3_REPO}/vae/flux2-vae.safetensors`,
+  },
+};
+
 /**
  * One workflow: nodes `{ id, type, title, widgets, model, col, row }`, links
  * `[fromId, outputName, toId, inputName]`, App Mode inputs `[id, widget]` and
@@ -161,6 +180,42 @@ const fluxTail = [
   [25, 'output', 26, 'samples'],
   [3, 'VAE', 26, 'vae'],
   [26, 'IMAGE', 27, 'images'],
+];
+
+// FLUX.3 klein distilled, as in ComfyUI's image_flux3_klein_distilled_* templates.
+const flux3Tail = (latentFrom, positive, negative) => [
+  {
+    id: 8,
+    type: 'KSampler',
+    title: 'Sampler',
+    widgets: {
+      seed: 0,
+      'seed:control': 'randomize',
+      steps: 16,
+      cfg: 1,
+      sampler_name: 'euler',
+      scheduler: 'simple',
+      denoise: 1,
+    },
+    col: 3,
+    row: 0,
+  },
+  { id: 9, type: 'VAEDecode', col: 4, row: 0 },
+  {
+    id: 10,
+    type: 'SaveImage',
+    title: 'Result',
+    widgets: { filename_prefix: 'pi/flux3_klein' },
+    col: 5,
+    row: 0,
+  },
+  [1, 'MODEL', 8, 'model'],
+  positive,
+  negative,
+  latentFrom,
+  [8, 'LATENT', 9, 'samples'],
+  [3, 'VAE', 9, 'vae'],
+  [9, 'IMAGE', 10, 'images'],
 ];
 
 const split = (items) => ({
@@ -391,6 +446,118 @@ const WORKFLOWS = {
       [2, 'clip_name'],
     ],
     outputs: [27],
+  },
+  flux3_klein_t2i: {
+    ...split([
+      ...loaders(KLEIN3, 'flux3'),
+      {
+        id: 5,
+        type: 'CLIPTextEncode',
+        title: 'Prompt',
+        widgets: { text: '' },
+        col: 1,
+        row: 0,
+      },
+      {
+        id: 11,
+        type: 'CLIPTextEncode',
+        title: 'Empty negative',
+        widgets: { text: '' },
+        col: 1,
+        row: 2,
+      },
+      {
+        id: 6,
+        type: 'ResolutionSelector',
+        title: 'Size',
+        widgets: { aspect_ratio: '1:1 (Square)', megapixels: 1, multiple: 16 },
+        col: 1,
+        row: 1,
+      },
+      {
+        id: 7,
+        type: 'EmptyFlux2LatentImage',
+        widgets: { batch_size: 1 },
+        col: 2,
+        row: 1,
+      },
+      [2, 'CLIP', 5, 'clip'],
+      [2, 'CLIP', 11, 'clip'],
+      [6, 'width', 7, 'width'],
+      [6, 'height', 7, 'height'],
+      ...flux3Tail(
+        [7, 'LATENT', 8, 'latent_image'],
+        [5, 'CONDITIONING', 8, 'positive'],
+        [11, 'CONDITIONING', 8, 'negative'],
+      ),
+    ]),
+    inputs: [
+      [5, 'text'],
+      [8, 'seed'],
+      [8, 'steps'],
+      [6, 'aspect_ratio'],
+      [6, 'megapixels'],
+      [1, 'unet_name'],
+      [2, 'clip_name'],
+    ],
+    outputs: [10],
+  },
+  flux3_klein_edit: {
+    ...split([
+      ...loaders(KLEIN3, 'flux3'),
+      {
+        id: 4,
+        type: 'LoadImage',
+        title: 'Input image',
+        widgets: { image: 'example.png' },
+        col: 0,
+        row: 3,
+      },
+      {
+        id: 5,
+        type: 'CLIPTextEncode',
+        title: 'Prompt',
+        widgets: { text: '' },
+        col: 1,
+        row: 0,
+      },
+      {
+        id: 12,
+        type: 'ConditioningZeroOut',
+        title: 'Empty negative',
+        col: 1,
+        row: 2,
+      },
+      {
+        id: 13,
+        type: 'ReferenceMultiLatent',
+        title: 'Size',
+        widgets: { resolution: 'resize' },
+        col: 2,
+        row: 0,
+      },
+      [2, 'CLIP', 5, 'clip'],
+      [5, 'CONDITIONING', 12, 'conditioning'],
+      [5, 'CONDITIONING', 13, 'positive'],
+      [12, 'CONDITIONING', 13, 'negative'],
+      [3, 'VAE', 13, 'vae'],
+      [4, 'IMAGE', 13, 'images.image0'],
+      ...flux3Tail(
+        [13, 'empty_latent', 8, 'latent_image'],
+        [13, 'positive', 8, 'positive'],
+        [13, 'negative', 8, 'negative'],
+      ),
+    ]),
+    inputs: [
+      [5, 'text'],
+      [4, 'image'],
+      [8, 'seed'],
+      [8, 'steps'],
+      [13, 'resolution.megapixels'],
+      [1, 'unet_name'],
+      [2, 'clip_name'],
+    ],
+    outputs: [10],
   },
 };
 
