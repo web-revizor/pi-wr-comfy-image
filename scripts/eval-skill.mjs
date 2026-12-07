@@ -1,7 +1,7 @@
 // Compares how a real model uses the two tool tiers on fixed tasks.
 // Local only. Needs ComfyUI and an OpenAI-compatible server (default: the local
 // aggregator). Packs the tarball, runs pi from isolated agent dirs and writes the
-// calls of every run to test-results/skill-eval/<model>.json. Generates real images.
+// calls of every run to test-results/skill-eval/<model>[-<modes>]-<time>.json. Generates real images.
 // Modes: full (empty home, so the default full tools), simple (the real plugin config's simple block),
 // codemode (full tools plus pi's codemode tool; the batch task asks for one script).
 // Usage: node scripts/eval-skill.mjs <model id> [repeats=2] [task,task|all] [mode,mode]
@@ -186,6 +186,8 @@ function runOnce(agentDir, task, mode, label) {
 }
 
 const out = path.resolve('test-results/skill-eval');
+// One file per run, so a later run never replaces an earlier result.
+const stamp = new Date().toISOString().replaceAll(/[:.]/g, '-');
 mkdirSync(out, { recursive: true });
 const report = [];
 try {
@@ -210,7 +212,7 @@ try {
   writeFileSync(
     path.join(
       out,
-      `${model.replaceAll(/[/:]/g, '_')}${modes ? `-${modes.join('+')}` : ''}.json`,
+      `${model.replaceAll(/[/:]/g, '_')}${modes ? `-${modes.join('+')}` : ''}-${stamp}.json`,
     ),
     `${JSON.stringify(report, null, 2)}\n`,
   );

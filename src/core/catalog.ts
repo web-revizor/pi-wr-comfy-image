@@ -8,7 +8,12 @@ import {
   unresolvedInputs,
 } from './appInputs.js';
 import { type ComfyClient } from './comfy/client.js';
-import { inputSpec, isImageOutput } from './comfy/objectInfo.js';
+import {
+  findWidget,
+  inputSpec,
+  isImageOutput,
+  widgetSpecs,
+} from './comfy/objectInfo.js';
 import {
   type ObjectInfo,
   type UiNode,
@@ -65,7 +70,11 @@ export function selectFiles(
   );
 }
 
-/** What the workflow loads by default that this ComfyUI cannot provide. */
+/**
+ * What the workflow loads by default that this ComfyUI cannot provide: model files, and saved choices the server
+ * does not offer (a node option an older ComfyUI lacks). App Mode inputs other than model files are left out, since
+ * the call sets them.
+ */
 export function missingFiles(
   workflow: UiWorkflow,
   info: ObjectInfo,
@@ -78,13 +87,27 @@ export function missingFiles(
     if (err instanceof ConvertError) return [err.message];
     throw err;
   }
+  const exposed = new Set(appInputs(workflow, info).map((i) => i.key));
   const missing = new Set<string>();
-  for (const node of Object.values(prompt)) {
+  for (const [id, node] of Object.entries(prompt)) {
+    const specs = widgetSpecs(info, node.class_type);
+    const values = new Map(Object.entries(node.inputs));
     for (const [name, value] of Object.entries(node.inputs)) {
-      if (typeof value !== 'string' || !MODEL_FILE.test(value)) continue;
-      const [type, opts = {}] = inputSpec(info, node.class_type, name) ?? [];
-      const list = Array.isArray(type) ? type : opts.options;
-      if (Array.isArray(list) && !list.includes(value)) missing.add(value);
+      if (typeof value !== 'string') continue;
+      if (MODEL_FILE.test(value)) {
+        const [type, opts = {}] = inputSpec(info, node.class_type, name) ?? [];
+        const list = Array.isArray(type) ? type : opts.options;
+        if (Array.isArray(list) && !list.includes(value)) missing.add(value);
+        continue;
+      }
+      const key = `${id}.${name}`;
+      if (exposed.has(key) || overrides?.has(key)) continue;
+      const spec = findWidget(specs, name, values);
+      // Input images are the user's files, not something the server lacks.
+      if (spec?.upload) continue;
+      const choices = spec?.choices;
+      if (choices && !choices.includes(value))
+        missing.add(`${node.class_type} ${name} "${value}"`);
     }
   }
   return [...missing];

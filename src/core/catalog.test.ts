@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { isImageApp, modelId, selectFiles } from './catalog.js';
+import { isImageApp, missingFiles, modelId, selectFiles } from './catalog.js';
+import { type ObjectInfo, type UiWorkflow } from './comfy/types.js';
 import { globMatch } from './config.js';
 import { info, txt2img } from './testing/fixtures.js';
 
@@ -38,4 +40,50 @@ test('globs: * stays in a segment, ** crosses them, case-insensitive', () => {
   assert.equal(globMatch('old/*', 'old/x/a.app.json'), false);
   assert.equal(globMatch('old/**', 'old/x/a.app.json'), true);
   assert.equal(globMatch('*_LAPTOP*', 'q_laptop.app.json'), true);
+});
+
+const recorded = JSON.parse(
+  readFileSync(
+    new URL('./testing/object-info-bundled.json', import.meta.url),
+    'utf8',
+  ),
+) as { info: ObjectInfo };
+const bundled = (name: string): UiWorkflow =>
+  JSON.parse(
+    readFileSync(
+      new URL(`../../workflows/${name}.app.json`, import.meta.url),
+      'utf8',
+    ),
+  ) as UiWorkflow;
+
+test('the FLUX.3 workflows need nothing more on the ComfyUI they were built with', () => {
+  assert.ok(recorded.info.ReferenceMultiLatent, 'fixture holds the node');
+  for (const name of ['flux3_klein_t2i', 'flux3_klein_edit']) {
+    assert.deepEqual(missingFiles(bundled(name), recorded.info), [], name);
+  }
+});
+
+test('a ComfyUI without FLUX.3 support marks the FLUX.3 workflows as missing something', () => {
+  const old = structuredClone(recorded.info);
+  delete old.ReferenceMultiLatent;
+  const typeSpec = old.CLIPLoader?.input.required?.type;
+  assert.ok(Array.isArray(typeSpec?.[0]) && typeSpec[0].includes('flux3'));
+  if (Array.isArray(typeSpec?.[0]))
+    typeSpec[0] = typeSpec[0].filter((t) => t !== 'flux3');
+  assert.notDeepEqual(missingFiles(bundled('flux3_klein_t2i'), old), []);
+  assert.notDeepEqual(missingFiles(bundled('flux3_klein_edit'), old), []);
+});
+
+test('App Mode inputs and input images are not reported: the call sets them', () => {
+  const info = structuredClone(recorded.info);
+  // The saved aspect ratio is an App Mode input; the saved "example.png" an input image.
+  const aspect = info.ResolutionSelector?.input.required?.aspect_ratio;
+  const opts = aspect?.[1] as { options?: string[] } | undefined;
+  assert.ok(opts?.options?.includes('1:1 (Square)'));
+  if (opts?.options)
+    opts.options = opts.options.filter((o) => o !== '1:1 (Square)');
+  const image = info.LoadImage?.input.required?.image;
+  if (Array.isArray(image?.[0])) image[0] = [];
+  assert.deepEqual(missingFiles(bundled('flux3_klein_t2i'), info), []);
+  assert.deepEqual(missingFiles(bundled('flux3_klein_edit'), info), []);
 });

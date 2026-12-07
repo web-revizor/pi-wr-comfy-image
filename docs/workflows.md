@@ -4,7 +4,7 @@
 `workflows/pi-wr-comfy-image/`. A file that is already there is left as it is, so your edits in ComfyUI stay; to get
 the original back, delete or rename your copy and run the command again. The command needs ComfyUI to be running.
 
-All of them use core ComfyUI nodes only (ComfyUI ≥ 0.38; the FLUX.3 ones need ComfyUI ≥ 0.47). Images are saved by ComfyUI under `output/pi/`.
+All of them use core ComfyUI nodes only (ComfyUI ≥ 0.38; the FLUX.3 ones need ComfyUI ≥ 0.41). Images are saved by ComfyUI under `output/pi/`.
 
 > **Deprecated:** `flux2_klein_t2i` and `flux2_klein_edit` still install and run, but they are no longer tested and may
 > be removed in a future release. Use the FLUX.3 klein or Qwen-Image workflows for new work.

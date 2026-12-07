@@ -4,7 +4,7 @@
 
 ### Added
 
-- Bundled workflows `flux3_klein_t2i` and `flux3_klein_edit` (FLUX.3 klein, 16 steps, ComfyUI 0.47 or newer); run
+- Bundled workflows `flux3_klein_t2i` and `flux3_klein_edit` (FLUX.3 klein, 16 steps, ComfyUI 0.41 or newer); run
   `/comfy-install-workflows` to get them. FLUX.3 klein has its own license: see
   [Model licenses](docs/workflows.md#model-licenses).
 
@@ -14,6 +14,8 @@
   accepted when only one choice fits.
 - `aspect_ratio` / `size` also find a `megapixels` field inside a node's option (such as `resolution` of
   `ReferenceMultiLatent`).
+- A workflow is also marked as missing something when it saves a node option this ComfyUI does not offer (an
+  older ComfyUI without FLUX.3, for example), instead of failing when it runs.
 - The agent is told to write the prompt of a new image as a full caption, expanding a short request.
 
 ## [0.5.0]
