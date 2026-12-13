@@ -1,0 +1,930 @@
+{
+  "_origin": "Recorded from ComfyUI 0.48.2 /object_info on 2026-12-13 (wr_app_panels); file-name option lists cut to 3 entries.",
+  "WR_AppPanel_v3_i2i_t2i_mode": {
+    "input": {
+      "required": {
+        "photo": [
+          "COMBO",
+          {
+            "display_name": "Input photo",
+            "default": "wr_sample_photo.png",
+            "multiselect": false,
+            "options": [
+              "731335958_18612170932045928_7724088984731414866_n.jpg",
+              "731739095_18612170968045928_5180090264523579006_n.jpg",
+              "732005810_18612170923045928_1299686844568706249_n.jpg"
+            ],
+            "image_upload": true,
+            "image_folder": "input"
+          }
+        ],
+        "denoise": [
+          "INT",
+          {
+            "display_name": "Denoise, %",
+            "default": 30,
+            "min": 0,
+            "max": 100,
+            "step": 1
+          }
+        ],
+        "prompt": [
+          "STRING",
+          {
+            "display_name": "Prompt",
+            "default": "Use even, high-contrast red lighting. Even out the overall lighting. Remove the wallpaper in the background and remove the red fabric. Add a red professional photo backdrop. Improve the overall contrast of the photo. Do not change the girl’s appearance or the angle; adjust the lighting to add a red accent. Focus the camera on her buttocks and toes.",
+            "multiline": true
+          }
+        ],
+        "switch": [
+          "COMFY_DYNAMICCOMBO_V3",
+          {
+            "display_name": "Mode",
+            "options": [
+              {
+                "key": "i2i · auto prompt",
+                "inputs": {
+                  "required": {
+                    "photo": [
+                      "COMBO",
+                      {
+                        "display_name": "Input photo",
+                        "default": "wr_sample_photo.png",
+                        "multiselect": false,
+                        "options": [
+                          "731335958_18612170932045928_7724088984731414866_n.jpg",
+                          "731739095_18612170968045928_5180090264523579006_n.jpg",
+                          "732005810_18612170923045928_1299686844568706249_n.jpg"
+                        ],
+                        "image_upload": true,
+                        "image_folder": "input"
+                      }
+                    ],
+                    "denoise": [
+                      "INT",
+                      {
+                        "display_name": "Denoise, %",
+                        "default": 30,
+                        "min": 0,
+                        "max": 100,
+                        "step": 1
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "key": "i2i · manual prompt",
+                "inputs": {
+                  "required": {
+                    "photo": [
+                      "COMBO",
+                      {
+                        "display_name": "Input photo",
+                        "default": "wr_sample_photo.png",
+                        "multiselect": false,
+                        "options": [
+                          "731335958_18612170932045928_7724088984731414866_n.jpg",
+                          "731739095_18612170968045928_5180090264523579006_n.jpg",
+                          "732005810_18612170923045928_1299686844568706249_n.jpg"
+                        ],
+                        "image_upload": true,
+                        "image_folder": "input"
+                      }
+                    ],
+                    "denoise": [
+                      "INT",
+                      {
+                        "display_name": "Denoise, %",
+                        "default": 30,
+                        "min": 0,
+                        "max": 100,
+                        "step": 1
+                      }
+                    ],
+                    "prompt": [
+                      "STRING",
+                      {
+                        "display_name": "Prompt",
+                        "default": "Use even, high-contrast red lighting. Even out the overall lighting. Remove the wallpaper in the background and remove the red fabric. Add a red professional photo backdrop. Improve the overall contrast of the photo. Do not change the girl’s appearance or the angle; adjust the lighting to add a red accent. Focus the camera on her buttocks and toes.",
+                        "multiline": true
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "key": "t2i",
+                "inputs": {
+                  "required": {
+                    "prompt": [
+                      "STRING",
+                      {
+                        "display_name": "Prompt",
+                        "default": "Use even, high-contrast red lighting. Even out the overall lighting. Remove the wallpaper in the background and remove the red fabric. Add a red professional photo backdrop. Improve the overall contrast of the photo. Do not change the girl’s appearance or the angle; adjust the lighting to add a red accent. Focus the camera on her buttocks and toes.",
+                        "multiline": true
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "key": "edit",
+                "inputs": {
+                  "required": {
+                    "photo": [
+                      "COMBO",
+                      {
+                        "display_name": "Input photo",
+                        "default": "wr_sample_photo.png",
+                        "multiselect": false,
+                        "options": [
+                          "731335958_18612170932045928_7724088984731414866_n.jpg",
+                          "731739095_18612170968045928_5180090264523579006_n.jpg",
+                          "732005810_18612170923045928_1299686844568706249_n.jpg"
+                        ],
+                        "image_upload": true,
+                        "image_folder": "input"
+                      }
+                    ],
+                    "prompt": [
+                      "STRING",
+                      {
+                        "display_name": "Prompt",
+                        "default": "Use even, high-contrast red lighting. Even out the overall lighting. Remove the wallpaper in the background and remove the red fabric. Add a red professional photo backdrop. Improve the overall contrast of the photo. Do not change the girl’s appearance or the angle; adjust the lighting to add a red accent. Focus the camera on her buttocks and toes.",
+                        "multiline": true
+                      }
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "output": ["INT", "STRING", "BOOLEAN"],
+    "output_node": false,
+    "name": "WR_AppPanel_v3_i2i_t2i_mode",
+    "input_order": {
+      "required": ["photo", "denoise", "prompt", "switch"]
+    }
+  },
+  "WR_AppPanel_v3_multi_asset_count": {
+    "input": {
+      "required": {
+        "asset1": [
+          "COMBO",
+          {
+            "display_name": "Asset 1",
+            "default": "banner_hero.png",
+            "multiselect": false,
+            "options": [
+              "731335958_18612170932045928_7724088984731414866_n.jpg",
+              "731739095_18612170968045928_5180090264523579006_n.jpg",
+              "732005810_18612170923045928_1299686844568706249_n.jpg"
+            ],
+            "image_upload": true,
+            "image_folder": "input"
+          }
+        ],
+        "bg1": [
+          "BOOLEAN",
+          {
+            "display_name": "Remove background 1",
+            "default": true
+          }
+        ],
+        "keep1": [
+          "BOOLEAN",
+          {
+            "display_name": "Keep exact 1",
+            "default": false
+          }
+        ],
+        "asset2": [
+          "COMBO",
+          {
+            "display_name": "Asset 2",
+            "default": "banner_sword.png",
+            "multiselect": false,
+            "options": [
+              "731335958_18612170932045928_7724088984731414866_n.jpg",
+              "731739095_18612170968045928_5180090264523579006_n.jpg",
+              "732005810_18612170923045928_1299686844568706249_n.jpg"
+            ],
+            "image_upload": true,
+            "image_folder": "input"
+          }
+        ],
+        "bg2": [
+          "BOOLEAN",
+          {
+            "display_name": "Remove background 2",
+            "default": true
+          }
+        ],
+        "keep2": [
+          "BOOLEAN",
+          {
+            "display_name": "Keep exact 2",
+            "default": false
+          }
+        ],
+        "asset3": [
+          "COMBO",
+          {
+            "display_name": "Asset 3",
+            "default": "banner_potion.png",
+            "multiselect": false,
+            "options": [
+              "731335958_18612170932045928_7724088984731414866_n.jpg",
+              "731739095_18612170968045928_5180090264523579006_n.jpg",
+              "732005810_18612170923045928_1299686844568706249_n.jpg"
+            ],
+            "image_upload": true,
+            "image_folder": "input"
+          }
+        ],
+        "bg3": [
+          "BOOLEAN",
+          {
+            "display_name": "Remove background 3",
+            "default": true
+          }
+        ],
+        "keep3": [
+          "BOOLEAN",
+          {
+            "display_name": "Keep exact 3",
+            "default": false
+          }
+        ],
+        "asset4": [
+          "COMBO",
+          {
+            "display_name": "Asset 4",
+            "default": "banner_chest.png",
+            "multiselect": false,
+            "options": [
+              "731335958_18612170932045928_7724088984731414866_n.jpg",
+              "731739095_18612170968045928_5180090264523579006_n.jpg",
+              "732005810_18612170923045928_1299686844568706249_n.jpg"
+            ],
+            "image_upload": true,
+            "image_folder": "input"
+          }
+        ],
+        "bg4": [
+          "BOOLEAN",
+          {
+            "display_name": "Remove background 4",
+            "default": true
+          }
+        ],
+        "keep4": [
+          "BOOLEAN",
+          {
+            "display_name": "Keep exact 4",
+            "default": false
+          }
+        ],
+        "asset5": [
+          "COMBO",
+          {
+            "display_name": "Asset 5",
+            "default": "banner_ribbon.png",
+            "multiselect": false,
+            "options": [
+              "731335958_18612170932045928_7724088984731414866_n.jpg",
+              "731739095_18612170968045928_5180090264523579006_n.jpg",
+              "732005810_18612170923045928_1299686844568706249_n.jpg"
+            ],
+            "image_upload": true,
+            "image_folder": "input"
+          }
+        ],
+        "bg5": [
+          "BOOLEAN",
+          {
+            "display_name": "Remove background 5",
+            "default": true
+          }
+        ],
+        "keep5": [
+          "BOOLEAN",
+          {
+            "display_name": "Keep exact 5",
+            "default": false
+          }
+        ],
+        "switch": [
+          "COMFY_DYNAMICCOMBO_V3",
+          {
+            "display_name": "Assets",
+            "options": [
+              {
+                "key": "1",
+                "inputs": {
+                  "required": {
+                    "asset1": [
+                      "COMBO",
+                      {
+                        "display_name": "Asset 1",
+                        "default": "banner_hero.png",
+                        "multiselect": false,
+                        "options": [
+                          "731335958_18612170932045928_7724088984731414866_n.jpg",
+                          "731739095_18612170968045928_5180090264523579006_n.jpg",
+                          "732005810_18612170923045928_1299686844568706249_n.jpg"
+                        ],
+                        "image_upload": true,
+                        "image_folder": "input"
+                      }
+                    ],
+                    "bg1": [
+                      "BOOLEAN",
+                      {
+                        "display_name": "Remove background 1",
+                        "default": true
+                      }
+                    ],
+                    "keep1": [
+                      "BOOLEAN",
+                      {
+                        "display_name": "Keep exact 1",
+                        "default": false
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "key": "2",
+                "inputs": {
+                  "required": {
+                    "asset1": [
+                      "COMBO",
+                      {
+                        "display_name": "Asset 1",
+                        "default": "banner_hero.png",
+                        "multiselect": false,
+                        "options": [
+                          "731335958_18612170932045928_7724088984731414866_n.jpg",
+                          "731739095_18612170968045928_5180090264523579006_n.jpg",
+                          "732005810_18612170923045928_1299686844568706249_n.jpg"
+                        ],
+                        "image_upload": true,
+                        "image_folder": "input"
+                      }
+                    ],
+                    "bg1": [
+                      "BOOLEAN",
+                      {
+                        "display_name": "Remove background 1",
+                        "default": true
+                      }
+                    ],
+                    "keep1": [
+                      "BOOLEAN",
+                      {
+                        "display_name": "Keep exact 1",
+                        "default": false
+                      }
+                    ],
+                    "asset2": [
+                      "COMBO",
+                      {
+                        "display_name": "Asset 2",
+                        "default": "banner_sword.png",
+                        "multiselect": false,
+                        "options": [
+                          "731335958_18612170932045928_7724088984731414866_n.jpg",
+                          "731739095_18612170968045928_5180090264523579006_n.jpg",
+                          "732005810_18612170923045928_1299686844568706249_n.jpg"
+                        ],
+                        "image_upload": true,
+                        "image_folder": "input"
+                      }
+                    ],
+                    "bg2": [
+                      "BOOLEAN",
+                      {
+                        "display_name": "Remove background 2",
+                        "default": true
+                      }
+                    ],
+                    "keep2": [
+                      "BOOLEAN",
+                      {
+                        "display_name": "Keep exact 2",
+                        "default": false
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "key": "3",
+                "inputs": {
+                  "required": {
+                    "asset1": [
+                      "COMBO",
+                      {
+                        "display_name": "Asset 1",
+                        "default": "banner_hero.png",
+                        "multiselect": false,
+                        "options": [
+                          "731335958_18612170932045928_7724088984731414866_n.jpg",
+                          "731739095_18612170968045928_5180090264523579006_n.jpg",
+                          "732005810_18612170923045928_1299686844568706249_n.jpg"
+                        ],
+                        "image_upload": true,
+                        "image_folder": "input"
+                      }
+                    ],
+                    "bg1": [
+                      "BOOLEAN",
+                      {
+                        "display_name": "Remove background 1",
+                        "default": true
+                      }
+                    ],
+                    "keep1": [
+                      "BOOLEAN",
+                      {
+                        "display_name": "Keep exact 1",
+                        "default": false
+                      }
+                    ],
+                    "asset2": [
+                      "COMBO",
+                      {
+                        "display_name": "Asset 2",
+                        "default": "banner_sword.png",
+                        "multiselect": false,
+                        "options": [
+                          "731335958_18612170932045928_7724088984731414866_n.jpg",
+                          "731739095_18612170968045928_5180090264523579006_n.jpg",
+                          "732005810_18612170923045928_1299686844568706249_n.jpg"
+                        ],
+                        "image_upload": true,
+                        "image_folder": "input"
+                      }
+                    ],
+                    "bg2": [
+                      "BOOLEAN",
+                      {
+                        "display_name": "Remove background 2",
+                        "default": true
+                      }
+                    ],
+                    "keep2": [
+                      "BOOLEAN",
+                      {
+                        "display_name": "Keep exact 2",
+                        "default": false
+                      }
+                    ],
+                    "asset3": [
+                      "COMBO",
+                      {
+                        "display_name": "Asset 3",
+                        "default": "banner_potion.png",
+                        "multiselect": false,
+                        "options": [
+                          "731335958_18612170932045928_7724088984731414866_n.jpg",
+                          "731739095_18612170968045928_5180090264523579006_n.jpg",
+                          "732005810_18612170923045928_1299686844568706249_n.jpg"
+                        ],
+                        "image_upload": true,
+                        "image_folder": "input"
+                      }
+                    ],
+                    "bg3": [
+                      "BOOLEAN",
+                      {
+                        "display_name": "Remove background 3",
+                        "default": true
+                      }
+                    ],
+                    "keep3": [
+                      "BOOLEAN",
+                      {
+                        "display_name": "Keep exact 3",
+                        "default": false
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "key": "4",
+                "inputs": {
+                  "required": {
+                    "asset1": [
+                      "COMBO",
+                      {
+                        "display_name": "Asset 1",
+                        "default": "banner_hero.png",
+                        "multiselect": false,
+                        "options": [
+                          "731335958_18612170932045928_7724088984731414866_n.jpg",
+                          "731739095_18612170968045928_5180090264523579006_n.jpg",
+                          "732005810_18612170923045928_1299686844568706249_n.jpg"
+                        ],
+                        "image_upload": true,
+                        "image_folder": "input"
+                      }
+                    ],
+                    "bg1": [
+                      "BOOLEAN",
+                      {
+                        "display_name": "Remove background 1",
+                        "default": true
+                      }
+                    ],
+                    "keep1": [
+                      "BOOLEAN",
+                      {
+                        "display_name": "Keep exact 1",
+                        "default": false
+                      }
+                    ],
+                    "asset2": [
+                      "COMBO",
+                      {
+                        "display_name": "Asset 2",
+                        "default": "banner_sword.png",
+                        "multiselect": false,
+                        "options": [
+                          "731335958_18612170932045928_7724088984731414866_n.jpg",
+                          "731739095_18612170968045928_5180090264523579006_n.jpg",
+                          "732005810_18612170923045928_1299686844568706249_n.jpg"
+                        ],
+                        "image_upload": true,
+                        "image_folder": "input"
+                      }
+                    ],
+                    "bg2": [
+                      "BOOLEAN",
+                      {
+                        "display_name": "Remove background 2",
+                        "default": true
+                      }
+                    ],
+                    "keep2": [
+                      "BOOLEAN",
+                      {
+                        "display_name": "Keep exact 2",
+                        "default": false
+                      }
+                    ],
+                    "asset3": [
+                      "COMBO",
+                      {
+                        "display_name": "Asset 3",
+                        "default": "banner_potion.png",
+                        "multiselect": false,
+                        "options": [
+                          "731335958_18612170932045928_7724088984731414866_n.jpg",
+                          "731739095_18612170968045928_5180090264523579006_n.jpg",
+                          "732005810_18612170923045928_1299686844568706249_n.jpg"
+                        ],
+                        "image_upload": true,
+                        "image_folder": "input"
+                      }
+                    ],
+                    "bg3": [
+                      "BOOLEAN",
+                      {
+                        "display_name": "Remove background 3",
+                        "default": true
+                      }
+                    ],
+                    "keep3": [
+                      "BOOLEAN",
+                      {
+                        "display_name": "Keep exact 3",
+                        "default": false
+                      }
+                    ],
+                    "asset4": [
+                      "COMBO",
+                      {
+                        "display_name": "Asset 4",
+                        "default": "banner_chest.png",
+                        "multiselect": false,
+                        "options": [
+                          "731335958_18612170932045928_7724088984731414866_n.jpg",
+                          "731739095_18612170968045928_5180090264523579006_n.jpg",
+                          "732005810_18612170923045928_1299686844568706249_n.jpg"
+                        ],
+                        "image_upload": true,
+                        "image_folder": "input"
+                      }
+                    ],
+                    "bg4": [
+                      "BOOLEAN",
+                      {
+                        "display_name": "Remove background 4",
+                        "default": true
+                      }
+                    ],
+                    "keep4": [
+                      "BOOLEAN",
+                      {
+                        "display_name": "Keep exact 4",
+                        "default": false
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "key": "5",
+                "inputs": {
+                  "required": {
+                    "asset1": [
+                      "COMBO",
+                      {
+                        "display_name": "Asset 1",
+                        "default": "banner_hero.png",
+                        "multiselect": false,
+                        "options": [
+                          "731335958_18612170932045928_7724088984731414866_n.jpg",
+                          "731739095_18612170968045928_5180090264523579006_n.jpg",
+                          "732005810_18612170923045928_1299686844568706249_n.jpg"
+                        ],
+                        "image_upload": true,
+                        "image_folder": "input"
+                      }
+                    ],
+                    "bg1": [
+                      "BOOLEAN",
+                      {
+                        "display_name": "Remove background 1",
+                        "default": true
+                      }
+                    ],
+                    "keep1": [
+                      "BOOLEAN",
+                      {
+                        "display_name": "Keep exact 1",
+                        "default": false
+                      }
+                    ],
+                    "asset2": [
+                      "COMBO",
+                      {
+                        "display_name": "Asset 2",
+                        "default": "banner_sword.png",
+                        "multiselect": false,
+                        "options": [
+                          "731335958_18612170932045928_7724088984731414866_n.jpg",
+                          "731739095_18612170968045928_5180090264523579006_n.jpg",
+                          "732005810_18612170923045928_1299686844568706249_n.jpg"
+                        ],
+                        "image_upload": true,
+                        "image_folder": "input"
+                      }
+                    ],
+                    "bg2": [
+                      "BOOLEAN",
+                      {
+                        "display_name": "Remove background 2",
+                        "default": true
+                      }
+                    ],
+                    "keep2": [
+                      "BOOLEAN",
+                      {
+                        "display_name": "Keep exact 2",
+                        "default": false
+                      }
+                    ],
+                    "asset3": [
+                      "COMBO",
+                      {
+                        "display_name": "Asset 3",
+                        "default": "banner_potion.png",
+                        "multiselect": false,
+                        "options": [
+                          "731335958_18612170932045928_7724088984731414866_n.jpg",
+                          "731739095_18612170968045928_5180090264523579006_n.jpg",
+                          "732005810_18612170923045928_1299686844568706249_n.jpg"
+                        ],
+                        "image_upload": true,
+                        "image_folder": "input"
+                      }
+                    ],
+                    "bg3": [
+                      "BOOLEAN",
+                      {
+                        "display_name": "Remove background 3",
+                        "default": true
+                      }
+                    ],
+                    "keep3": [
+                      "BOOLEAN",
+                      {
+                        "display_name": "Keep exact 3",
+                        "default": false
+                      }
+                    ],
+                    "asset4": [
+                      "COMBO",
+                      {
+                        "display_name": "Asset 4",
+                        "default": "banner_chest.png",
+                        "multiselect": false,
+                        "options": [
+                          "731335958_18612170932045928_7724088984731414866_n.jpg",
+                          "731739095_18612170968045928_5180090264523579006_n.jpg",
+                          "732005810_18612170923045928_1299686844568706249_n.jpg"
+                        ],
+                        "image_upload": true,
+                        "image_folder": "input"
+                      }
+                    ],
+                    "bg4": [
+                      "BOOLEAN",
+                      {
+                        "display_name": "Remove background 4",
+                        "default": true
+                      }
+                    ],
+                    "keep4": [
+                      "BOOLEAN",
+                      {
+                        "display_name": "Keep exact 4",
+                        "default": false
+                      }
+                    ],
+                    "asset5": [
+                      "COMBO",
+                      {
+                        "display_name": "Asset 5",
+                        "default": "banner_ribbon.png",
+                        "multiselect": false,
+                        "options": [
+                          "731335958_18612170932045928_7724088984731414866_n.jpg",
+                          "731739095_18612170968045928_5180090264523579006_n.jpg",
+                          "732005810_18612170923045928_1299686844568706249_n.jpg"
+                        ],
+                        "image_upload": true,
+                        "image_folder": "input"
+                      }
+                    ],
+                    "bg5": [
+                      "BOOLEAN",
+                      {
+                        "display_name": "Remove background 5",
+                        "default": true
+                      }
+                    ],
+                    "keep5": [
+                      "BOOLEAN",
+                      {
+                        "display_name": "Keep exact 5",
+                        "default": false
+                      }
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "output": ["INT", "STRING", "IMAGE"],
+    "output_node": false,
+    "name": "WR_AppPanel_v3_multi_asset_count",
+    "input_order": {
+      "required": [
+        "asset1",
+        "bg1",
+        "keep1",
+        "asset2",
+        "bg2",
+        "keep2",
+        "asset3",
+        "bg3",
+        "keep3",
+        "asset4",
+        "bg4",
+        "keep4",
+        "asset5",
+        "bg5",
+        "keep5",
+        "switch"
+      ]
+    }
+  },
+  "WR_AppPanel_v3_i2i_t2i_adv": {
+    "input": {
+      "required": {
+        "clip_name": [
+          "COMBO",
+          {
+            "display_name": "Text encoder",
+            "default": "qwen3vl_8b_w4a8_heretic.safetensors",
+            "multiselect": false,
+            "options": [
+              "gemma312bQatAbliterated_gemma312BNVFP4Pure.safetensors",
+              "qwen3.5_9b_flux3_prompt_upsampler_w4a8.safetensors",
+              "qwen3.5_9b_qwen_image_2.1_pe_i2i_heretic.int8_convrot.safetensors"
+            ]
+          }
+        ],
+        "vae_name": [
+          "COMBO",
+          {
+            "display_name": "VAE",
+            "default": "texture_fix_vae_for_qwen_image_2.1_bf16.safetensors",
+            "multiselect": false,
+            "options": [
+              "10Eros_v1.2_audio_vae_bf16.safetensors",
+              "10Eros_v1.2_video_vae_bf16.safetensors",
+              "Wan2_1_VAE_bf16.safetensors"
+            ]
+          }
+        ],
+        "cfg": [
+          "FLOAT",
+          {
+            "display_name": "CFG",
+            "default": 1.0,
+            "min": 0.0,
+            "max": 30.0,
+            "step": 0.1
+          }
+        ],
+        "advanced": [
+          "COMFY_DYNAMICCOMBO_V3",
+          {
+            "display_name": "⚙ Advanced",
+            "options": [
+              {
+                "key": "off",
+                "inputs": {
+                  "required": {}
+                }
+              },
+              {
+                "key": "on",
+                "inputs": {
+                  "required": {
+                    "clip_name": [
+                      "COMBO",
+                      {
+                        "display_name": "Text encoder",
+                        "default": "qwen3vl_8b_w4a8_heretic.safetensors",
+                        "multiselect": false,
+                        "options": [
+                          "gemma312bQatAbliterated_gemma312BNVFP4Pure.safetensors",
+                          "qwen3.5_9b_flux3_prompt_upsampler_w4a8.safetensors",
+                          "qwen3.5_9b_qwen_image_2.1_pe_i2i_heretic.int8_convrot.safetensors"
+                        ]
+                      }
+                    ],
+                    "vae_name": [
+                      "COMBO",
+                      {
+                        "display_name": "VAE",
+                        "default": "texture_fix_vae_for_qwen_image_2.1_bf16.safetensors",
+                        "multiselect": false,
+                        "options": [
+                          "10Eros_v1.2_audio_vae_bf16.safetensors",
+                          "10Eros_v1.2_video_vae_bf16.safetensors",
+                          "Wan2_1_VAE_bf16.safetensors"
+                        ]
+                      }
+                    ],
+                    "cfg": [
+                      "FLOAT",
+                      {
+                        "display_name": "CFG",
+                        "default": 1.0,
+                        "min": 0.0,
+                        "max": 30.0,
+                        "step": 0.1
+                      }
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "output": ["*", "*", "FLOAT"],
+    "output_node": false,
+    "name": "WR_AppPanel_v3_i2i_t2i_adv",
+    "input_order": {
+      "required": ["clip_name", "vae_name", "cfg", "advanced"]
+    }
+  }
+}

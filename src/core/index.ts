@@ -25,6 +25,8 @@ import { aspectRatios, hasSize, pngSize, resolveSize } from './size.js';
 export { CONFIG_FILE, type Config, loadConfig } from './config.js';
 export { INSTALL_DIR, type InstallResult } from './install.js';
 export { ParamsError } from './params.js';
+export { type AppInput, type InputCondition } from './appInputs.js';
+export { visibleInputs } from './visibility.js';
 export { type Progress } from './runner.js';
 export { SIZES, type SizeName } from './size.js';
 

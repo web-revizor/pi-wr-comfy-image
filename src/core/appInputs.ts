@@ -2,6 +2,7 @@ import {
   findWidget,
   widgetSpecs,
   type WidgetKind,
+  type WidgetSpec,
 } from './comfy/objectInfo.js';
 import { type ObjectInfo, type UiWorkflow } from './comfy/types.js';
 import { savedNode } from './convert/toApiPrompt.js';
@@ -24,6 +25,54 @@ export interface AppInput {
   step?: number;
   /** Saved control mode of a seed-like value (`randomize`, `fixed`, …). */
   control?: string;
+  /** The hint App Mode shows under the field. */
+  description?: string;
+  /** Shown only while the dynamic combo `combo` has one of `options` (its saved value is `default`). */
+  when?: InputCondition;
+}
+
+export interface InputCondition {
+  /** Key of the dynamic combo, like `156.switch`. */
+  combo: string;
+  options: string[];
+  default: unknown;
+}
+
+/**
+ * The innermost dynamic combo that holds `widget` (`switch.photo`, `a.b.c`)
+ * and the options that show it; `prefix` is the combo path walked so far.
+ */
+function conditionOf(
+  specs: WidgetSpec[],
+  widget: string,
+  path: string,
+  values: ReadonlyMap<string, unknown>,
+  prefix = '',
+): InputCondition | undefined {
+  for (const parent of specs) {
+    if (!parent.dynamic || !widget.startsWith(`${parent.name}.`)) continue;
+    const rest = widget.slice(parent.name.length + 1);
+    const first = rest.split('.')[0] ?? rest;
+    if (rest.includes('.')) {
+      const inner = conditionOf(
+        Object.values(parent.dynamic).flat(),
+        rest,
+        path,
+        values,
+        `${prefix}${parent.name}.`,
+      );
+      if (inner) return inner;
+    }
+    const combo = `${prefix}${parent.name}`;
+    return {
+      combo: `${path}.${combo}`,
+      options: Object.entries(parent.dynamic)
+        .filter(([, children]) => children.some((c) => c.name === first))
+        .map(([key]) => key),
+      default: values.get(combo),
+    };
+  }
+  return undefined;
 }
 
 /** Model files, by extension. */
@@ -59,7 +108,7 @@ export function unresolvedInputs(
 export function appInputs(workflow: UiWorkflow, info: ObjectInfo): AppInput[] {
   const linear = workflow.extra?.linearData?.inputs ?? [];
   const inputs: AppInput[] = [];
-  for (const [rawId, widget] of linear) {
+  for (const [rawId, widget, extra] of linear) {
     const path = nodePath(String(rawId), widget, workflow.id);
     const saved = savedNode(workflow, info, path);
     if (!saved) continue;
@@ -84,6 +133,17 @@ export function appInputs(workflow: UiWorkflow, info: ObjectInfo): AppInput[] {
     if (spec?.step !== undefined) input.step = spec.step;
     const control = controls.get(widget);
     if (control) input.control = control;
+    const description = (extra as { description?: unknown } | undefined)
+      ?.description;
+    if (typeof description === 'string' && description.trim())
+      input.description = description.trim();
+    const when = conditionOf(
+      widgetSpecs(info, node.type),
+      widget,
+      path,
+      values,
+    );
+    if (when) input.when = when;
     inputs.push(input);
   }
   const names = shortNames(
