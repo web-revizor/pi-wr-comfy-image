@@ -190,3 +190,13 @@ test('a child of a hidden combo is hidden even when its own option matches', () 
   assert.deepEqual(visible({}), ['1.a', '1.a.b', '1.a.b.c']);
   assert.deepEqual(visible({ '1.a': 'z' }), ['1.a']);
 });
+
+test('inputs carry their node type and whether text is multiline', () => {
+  const byKey = new Map(appInputs(app(), info).map((i) => [i.key, i]));
+  assert.equal(
+    byKey.get('156.switch.prompt')?.nodeType,
+    'WR_AppPanel_v3_i2i_t2i_mode',
+  );
+  assert.equal(byKey.get('156.switch.prompt')?.multiline, true);
+  assert.equal(byKey.get('169.advanced.cfg')?.multiline, undefined);
+});

@@ -16,6 +16,8 @@ export interface AppInput {
   name: string;
   /** The node title - users write these as instructions. */
   label: string;
+  /** The node's class, like `LoadImage` or `UNETLoader`. */
+  nodeType?: string;
   kind: WidgetKind | 'image';
   default: unknown;
   choices?: string[];
@@ -25,6 +27,8 @@ export interface AppInput {
   step?: number;
   /** Saved control mode of a seed-like value (`randomize`, `fixed`, …). */
   control?: string;
+  /** A text widget that takes several lines. */
+  multiline?: true;
   /** The hint App Mode shows under the field. */
   description?: string;
   /** Shown only while the dynamic combo `combo` has one of `options` (its saved value is `default`). */
@@ -120,6 +124,7 @@ export function appInputs(workflow: UiWorkflow, info: ObjectInfo): AppInput[] {
       key: `${path}.${widget}`,
       name: '',
       label: node.title ?? node.type,
+      nodeType: node.type,
       kind: spec?.upload ? 'image' : (spec?.kind ?? kindOf(value)),
       default: value,
     };
@@ -133,6 +138,7 @@ export function appInputs(workflow: UiWorkflow, info: ObjectInfo): AppInput[] {
     if (spec?.step !== undefined) input.step = spec.step;
     const control = controls.get(widget);
     if (control) input.control = control;
+    if (spec?.multiline) input.multiline = true;
     const description = (extra as { description?: unknown } | undefined)
       ?.description;
     if (typeof description === 'string' && description.trim())
