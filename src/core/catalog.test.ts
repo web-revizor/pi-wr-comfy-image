@@ -74,6 +74,35 @@ test('a ComfyUI without FLUX.3 support marks the FLUX.3 workflows as missing som
   assert.notDeepEqual(missingFiles(bundled('flux3_klein_edit'), old), []);
 });
 
+test('the Ideogram 4.6 workflows need nothing more than their model file on the ComfyUI they were built with', () => {
+  assert.ok(recorded.info.Ideogram46Snapback, 'fixture holds the node');
+  const files = recorded.info.UNETLoader?.input.required?.unet_name?.[0];
+  assert.ok(
+    Array.isArray(files) &&
+      !files.includes('ideogram_4.6_int8_convrot.safetensors'),
+  );
+  for (const name of ['ideogram46_t2i', 'ideogram46_edit']) {
+    assert.deepEqual(
+      missingFiles(bundled(name), recorded.info),
+      [
+        'ideogram_4.6_int8_convrot.safetensors',
+        'qwen3vl_8b_int8_convrot.safetensors',
+      ],
+      name,
+    );
+  }
+});
+
+test('a ComfyUI before Ideogram 4.6 support marks the Ideogram edit workflow as missing something', () => {
+  const old = structuredClone(recorded.info);
+  delete old.Ideogram46Snapback;
+  const missing = missingFiles(bundled('ideogram46_edit'), old);
+  assert.ok(
+    missing.some((m) => m.includes('Ideogram46Snapback')),
+    JSON.stringify(missing),
+  );
+});
+
 test('App Mode inputs and input images are not reported: the call sets them', () => {
   const info = structuredClone(recorded.info);
   // The saved aspect ratio is an App Mode input; the saved "example.png" an input image.
