@@ -3,12 +3,13 @@ import { type ApiPrompt, type ObjectInfo, type UiWorkflow } from './types.js';
 export class ComfyUnavailable extends Error {}
 
 export class ComfyRequestError extends Error {
-  constructor(
-    message: string,
-    readonly status: number,
-    readonly body: unknown,
-  ) {
+  readonly status: number;
+  readonly body: unknown;
+
+  constructor(message: string, status: number, body: unknown) {
     super(message);
+    this.status = status;
+    this.body = body;
   }
 }
 
@@ -31,10 +32,13 @@ const CANCEL_TIMEOUT_MS = 10_000;
 
 /** The ComfyUI HTTP API, as far as this package uses it. */
 export class ComfyClient {
-  constructor(
-    readonly baseUrl: string,
-    private readonly requestTimeoutMs = REQUEST_TIMEOUT_MS,
-  ) {}
+  readonly baseUrl: string;
+  private readonly requestTimeoutMs: number;
+
+  constructor(baseUrl: string, requestTimeoutMs = REQUEST_TIMEOUT_MS) {
+    this.baseUrl = baseUrl;
+    this.requestTimeoutMs = requestTimeoutMs;
+  }
 
   /** Every request ends after `requestTimeoutMs`, or earlier when `signal` (the run's abort) fires. */
   private async request(

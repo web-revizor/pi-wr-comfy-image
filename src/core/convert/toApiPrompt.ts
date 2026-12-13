@@ -60,11 +60,12 @@ class Converter {
   /** Control modes saved after seed-like values, keyed `<nodePath>.<widget>`. */
   readonly controls = new Map<string, string>();
 
-  constructor(
-    workflow: UiWorkflow,
-    private readonly info: ObjectInfo,
-    private readonly overrides: Overrides,
-  ) {
+  private readonly info: ObjectInfo;
+  private readonly overrides: Overrides;
+
+  constructor(workflow: UiWorkflow, info: ObjectInfo, overrides: Overrides) {
+    this.info = info;
+    this.overrides = overrides;
     this.subgraphs = new Map(
       (workflow.definitions?.subgraphs ?? []).map((s) => [s.id, s]),
     );

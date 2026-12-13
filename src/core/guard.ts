@@ -12,8 +12,11 @@ interface Failures {
 /** Stops a model from calling a workflow that keeps failing, again and again. */
 export class FailureGuard {
   private readonly failures = new Map<string, Failures>();
+  private readonly now: () => number;
 
-  constructor(private readonly now: () => number = Date.now) {}
+  constructor(now: () => number = Date.now) {
+    this.now = now;
+  }
 
   /** Throws while the workflow is blocked. */
   check(workflow: string): void {
