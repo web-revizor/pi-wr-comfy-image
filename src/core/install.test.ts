@@ -74,6 +74,7 @@ test('model files the server lacks are listed once, with where to put them', asy
     'diffusion_models/flux3-image-klein-int8-convrot.safetensors',
     'diffusion_models/ideogram_4.6_int8_convrot.safetensors',
     'diffusion_models/qwen_image_2.1_int8_convrot.safetensors',
+    'loras/qwen3vl_8b_ideogram_4.6_magic_prompt_lora_bf16.safetensors',
     'text_encoders/qwen3vl_4b_int8_convrot.safetensors',
     'text_encoders/qwen3vl_8b_int8_convrot.safetensors',
     'vae/qwen_image_2.1_vae_bf16.safetensors',

@@ -1,5 +1,5 @@
 // Records src/core/testing/object-info-bundled.json from the running ComfyUI: GET /object_info, only the node types
-// of workflows/*.app.json, with the model and image file lists (unet_name, clip_name, vae_name, image) cut to the
+// of workflows/*.app.json, with the model and image file lists (unet_name, clip_name, vae_name, lora_name, image) cut to the
 // files those workflows name. Run it after adding a node type to a bundled workflow, then `yarn format`.
 // Usage: node scripts/record-object-info.mjs   (COMFY_URL, default http://127.0.0.1:8188)
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
@@ -8,7 +8,7 @@ import path from 'node:path';
 const base = process.env.COMFY_URL ?? 'http://127.0.0.1:8188';
 const dir = path.resolve('workflows');
 const out = path.resolve('src/core/testing/object-info-bundled.json');
-const FILE_LISTS = ['unet_name', 'clip_name', 'vae_name', 'image'];
+const FILE_LISTS = ['unet_name', 'clip_name', 'vae_name', 'lora_name', 'image'];
 
 const types = new Set();
 const named = new Set();

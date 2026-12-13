@@ -78,6 +78,11 @@ const IDEOGRAM46 = {
     directory: 'vae',
     url: `${IDEOGRAM46_REPO}/vae/flux2-vae.safetensors`,
   },
+  lora: {
+    name: 'qwen3vl_8b_ideogram_4.6_magic_prompt_lora_bf16.safetensors',
+    directory: 'loras',
+    url: `${IDEOGRAM46_REPO}/loras/qwen3vl_8b_ideogram_4.6_magic_prompt_lora_bf16.safetensors`,
+  },
 };
 
 /**
@@ -234,8 +239,8 @@ const flux3Tail = (latentFrom, positive, negative) => [
   [9, 'IMAGE', 10, 'images'],
 ];
 
-// Ideogram 4.6 dev, as in ComfyUI's image_ideogram_4_6_* templates without the magic prompt branch:
-// 12 steps, no CFG, Ideogram4Scheduler with the 4.6 values.
+// Ideogram 4.6 dev, as in ComfyUI's image_ideogram_4_6_* templates: 12 steps, no CFG, Ideogram4Scheduler with the
+// 4.6 values.
 const ideogram46Tail = (sizeFrom, latentFrom, conditioningFrom, imageTo) => [
   {
     id: 15,
@@ -285,6 +290,73 @@ const ideogram46Tail = (sizeFrom, latentFrom, conditioningFrom, imageTo) => [
   [25, 'output', 26, 'samples'],
   [3, 'VAE', 26, 'vae'],
   imageTo,
+];
+
+// The templates' magic prompt branch: the text encoder with Ideogram's LoRA rewrites the prompt into the caption
+// the model was trained on, and the encoder without the LoRA encodes it. The switch is lazy, so with "Magic prompt"
+// off the rewrite does not run. Its own fixed seed lets ComfyUI reuse the caption while only the image seed changes.
+const ideogram46MagicPrompt = (sizeFrom, imageFrom) => [
+  {
+    id: 30,
+    type: 'PrimitiveStringMultiline',
+    title: 'Prompt',
+    widgets: { value: '' },
+    col: 0,
+    row: 4,
+  },
+  {
+    id: 31,
+    type: 'PrimitiveBoolean',
+    title: 'Magic prompt',
+    widgets: { value: true },
+    col: 0,
+    row: 5,
+  },
+  {
+    id: 32,
+    type: 'LoraLoader',
+    title: 'Magic prompt LoRA (text encoder only)',
+    widgets: {
+      lora_name: IDEOGRAM46.lora.name,
+      strength_model: 0,
+      strength_clip: 1,
+    },
+    model: IDEOGRAM46.lora,
+    col: 1,
+    row: 5,
+  },
+  {
+    id: 33,
+    type: 'Ideogram46MagicPrompt',
+    widgets: {
+      seed: 42,
+      'seed:control': 'fixed',
+      max_length: 8192,
+      temperature: 0.7,
+      top_k: 20,
+      top_p: 0.8,
+    },
+    col: 2,
+    row: 5,
+  },
+  {
+    id: 34,
+    type: 'ComfySwitchNode',
+    title: 'Use the magic prompt caption',
+    col: 3,
+    row: 5,
+  },
+  [1, 'MODEL', 32, 'model'],
+  [2, 'CLIP', 32, 'clip'],
+  [32, 'CLIP', 33, 'clip'],
+  [30, 'STRING', 33, 'prompt'],
+  [sizeFrom, 'width', 33, 'width'],
+  [sizeFrom, 'height', 33, 'height'],
+  ...(imageFrom ? [[imageFrom, 'IMAGE', 33, 'images.image1']] : []),
+  [30, 'STRING', 34, 'on_false'],
+  [33, 'caption', 34, 'on_true'],
+  [31, 'BOOLEAN', 34, 'switch'],
+  [34, 'output', 5, 'text'],
 ];
 
 const split = (items) => ({
@@ -631,14 +703,7 @@ const WORKFLOWS = {
   ideogram46_t2i: {
     ...split([
       ...loaders(IDEOGRAM46, 'ideogram4'),
-      {
-        id: 5,
-        type: 'CLIPTextEncode',
-        title: 'Prompt',
-        widgets: { text: '' },
-        col: 1,
-        row: 0,
-      },
+      { id: 5, type: 'CLIPTextEncode', col: 1, row: 0 },
       {
         id: 6,
         type: 'ResolutionSelector',
@@ -657,6 +722,7 @@ const WORKFLOWS = {
       [2, 'CLIP', 5, 'clip'],
       [6, 'width', 7, 'width'],
       [6, 'height', 7, 'height'],
+      ...ideogram46MagicPrompt(6),
       ...ideogram46Tail(
         6,
         [7, 'LATENT', 25, 'latent_image'],
@@ -665,7 +731,8 @@ const WORKFLOWS = {
       ),
     ]),
     inputs: [
-      [5, 'text'],
+      [30, 'value'],
+      [31, 'value'],
       [28, 'value'],
       [15, 'steps'],
       [6, 'aspect_ratio'],
@@ -688,14 +755,7 @@ const WORKFLOWS = {
         col: 0,
         row: 3,
       },
-      {
-        id: 5,
-        type: 'CLIPTextEncode',
-        title: 'Prompt',
-        widgets: { text: '' },
-        col: 1,
-        row: 0,
-      },
+      { id: 5, type: 'CLIPTextEncode', col: 1, row: 0 },
       {
         id: 6,
         type: 'ImageScaleToTotalPixels',
@@ -732,6 +792,7 @@ const WORKFLOWS = {
       [6, 'IMAGE', 13, 'images.image0'],
       [26, 'IMAGE', 29, 'image'],
       [6, 'IMAGE', 29, 'reference'],
+      ...ideogram46MagicPrompt(11, 6),
       ...ideogram46Tail(
         11,
         [13, 'empty_latent', 25, 'latent_image'],
@@ -740,8 +801,9 @@ const WORKFLOWS = {
       ),
     ]),
     inputs: [
-      [5, 'text'],
+      [30, 'value'],
       [4, 'image'],
+      [31, 'value'],
       [28, 'value'],
       [15, 'steps'],
       [6, 'megapixels'],

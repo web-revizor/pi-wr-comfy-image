@@ -74,33 +74,52 @@ test('a ComfyUI without FLUX.3 support marks the FLUX.3 workflows as missing som
   assert.notDeepEqual(missingFiles(bundled('flux3_klein_edit'), old), []);
 });
 
-test('the Ideogram 4.6 workflows need nothing more than their model file on the ComfyUI they were built with', () => {
-  assert.ok(recorded.info.Ideogram46Snapback, 'fixture holds the node');
-  const files = recorded.info.UNETLoader?.input.required?.unet_name?.[0];
-  assert.ok(
-    Array.isArray(files) &&
-      !files.includes('ideogram_4.6_int8_convrot.safetensors'),
-  );
+test('the Ideogram 4.6 workflows need only their own model files on the ComfyUI they were built with', () => {
+  for (const node of [
+    'Ideogram46Snapback',
+    'Ideogram46MagicPrompt',
+    'ComfySwitchNode',
+  ])
+    assert.ok(recorded.info[node], `fixture holds ${node}`);
+  const own = [
+    'ideogram_4.6_int8_convrot.safetensors',
+    'qwen3vl_8b_int8_convrot.safetensors',
+    'qwen3vl_8b_ideogram_4.6_magic_prompt_lora_bf16.safetensors',
+  ];
+  // The server without the Ideogram files: whatever the recording machine had installed.
+  const without = structuredClone(recorded.info);
+  for (const [type, input] of [
+    ['UNETLoader', 'unet_name'],
+    ['CLIPLoader', 'clip_name'],
+    ['LoraLoader', 'lora_name'],
+  ] as const) {
+    const spec = without[type]?.input.required?.[input];
+    assert.ok(spec && Array.isArray(spec[0]), `${type}.${input}`);
+    spec[0] = spec[0].filter((f) => !own.includes(String(f)));
+  }
   for (const name of ['ideogram46_t2i', 'ideogram46_edit']) {
     assert.deepEqual(
-      missingFiles(bundled(name), recorded.info),
-      [
-        'ideogram_4.6_int8_convrot.safetensors',
-        'qwen3vl_8b_int8_convrot.safetensors',
-      ],
+      [...missingFiles(bundled(name), without)].sort(),
+      [...own].sort(),
       name,
     );
   }
 });
 
-test('a ComfyUI before Ideogram 4.6 support marks the Ideogram edit workflow as missing something', () => {
-  const old = structuredClone(recorded.info);
-  delete old.Ideogram46Snapback;
-  const missing = missingFiles(bundled('ideogram46_edit'), old);
-  assert.ok(
-    missing.some((m) => m.includes('Ideogram46Snapback')),
-    JSON.stringify(missing),
-  );
+test('a ComfyUI before Ideogram 4.6 support marks both Ideogram workflows as missing something', () => {
+  for (const [name, node] of [
+    ['ideogram46_edit', 'Ideogram46Snapback'],
+    ['ideogram46_t2i', 'Ideogram46MagicPrompt'],
+    ['ideogram46_edit', 'Ideogram46MagicPrompt'],
+  ] as const) {
+    const old = structuredClone(recorded.info);
+    delete old[node];
+    const missing = missingFiles(bundled(name), old);
+    assert.ok(
+      missing.some((m) => m.includes(node)),
+      `${name} without ${node}: ${JSON.stringify(missing)}`,
+    );
+  }
 });
 
 test('App Mode inputs and input images are not reported: the call sets them', () => {

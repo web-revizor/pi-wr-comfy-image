@@ -1,8 +1,8 @@
 {
-  "id": "d912851d-e108-4dd2-b9b8-310a6ba3e8ea",
+  "id": "a761bf49-dd30-4bf8-ade4-dddcfdbfe2ee",
   "revision": 0,
-  "last_node_id": 28,
-  "last_link_id": 16,
+  "last_node_id": 34,
+  "last_link_id": 26,
   "nodes": [
     {
       "id": 1,
@@ -56,7 +56,8 @@
           "name": "MODEL",
           "type": "MODEL",
           "links": [
-            7
+            4,
+            17
           ]
         }
       ],
@@ -132,7 +133,8 @@
           "name": "CLIP",
           "type": "CLIP",
           "links": [
-            1
+            1,
+            5
           ]
         }
       ],
@@ -191,7 +193,7 @@
           "name": "VAE",
           "type": "VAE",
           "links": [
-            15
+            25
           ]
         }
       ],
@@ -230,7 +232,7 @@
           "widget": {
             "name": "text"
           },
-          "link": null
+          "link": 13
         },
         {
           "localized_name": "clip",
@@ -245,11 +247,10 @@
           "name": "CONDITIONING",
           "type": "CONDITIONING",
           "links": [
-            8
+            18
           ]
         }
       ],
-      "title": "Prompt",
       "widgets_values": [
         ""
       ],
@@ -322,7 +323,8 @@
           "type": "INT",
           "links": [
             2,
-            4
+            8,
+            14
           ]
         },
         {
@@ -331,7 +333,8 @@
           "type": "INT",
           "links": [
             3,
-            5
+            9,
+            15
           ]
         }
       ],
@@ -401,7 +404,7 @@
           "name": "LATENT",
           "type": "LATENT",
           "links": [
-            13
+            23
           ]
         }
       ],
@@ -417,6 +420,396 @@
       }
     },
     {
+      "id": 30,
+      "type": "PrimitiveStringMultiline",
+      "pos": [
+        40,
+        1080
+      ],
+      "size": [
+        400,
+        200
+      ],
+      "flags": {},
+      "order": 6,
+      "mode": 0,
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.48.2",
+        "Node name for S&R": "PrimitiveStringMultiline"
+      },
+      "inputs": [
+        {
+          "localized_name": "value",
+          "name": "value",
+          "type": "STRING",
+          "widget": {
+            "name": "value"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "STRING",
+          "name": "STRING",
+          "type": "STRING",
+          "links": [
+            7,
+            10
+          ]
+        }
+      ],
+      "title": "Prompt",
+      "widgets_values": [
+        ""
+      ],
+      "widgets_values_named": {
+        "value": ""
+      }
+    },
+    {
+      "id": 31,
+      "type": "PrimitiveBoolean",
+      "pos": [
+        40,
+        1340
+      ],
+      "size": [
+        270,
+        58
+      ],
+      "flags": {},
+      "order": 7,
+      "mode": 0,
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.48.2",
+        "Node name for S&R": "PrimitiveBoolean"
+      },
+      "inputs": [
+        {
+          "localized_name": "value",
+          "name": "value",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "value"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "BOOLEAN",
+          "name": "BOOLEAN",
+          "type": "BOOLEAN",
+          "links": [
+            12
+          ]
+        }
+      ],
+      "title": "Magic prompt",
+      "widgets_values": [
+        true
+      ],
+      "widgets_values_named": {
+        "value": true
+      }
+    },
+    {
+      "id": 32,
+      "type": "LoraLoader",
+      "pos": [
+        420,
+        1340
+      ],
+      "size": [
+        290.4380859375,
+        126
+      ],
+      "flags": {},
+      "order": 8,
+      "mode": 0,
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.48.2",
+        "Node name for S&R": "LoraLoader",
+        "models": [
+          {
+            "name": "qwen3vl_8b_ideogram_4.6_magic_prompt_lora_bf16.safetensors",
+            "directory": "loras",
+            "url": "https://huggingface.co/ideogram-ai/Ideogram-4.6-dev-Comfy/resolve/main/loras/qwen3vl_8b_ideogram_4.6_magic_prompt_lora_bf16.safetensors"
+          }
+        ]
+      },
+      "inputs": [
+        {
+          "localized_name": "model",
+          "name": "model",
+          "type": "MODEL",
+          "link": 4
+        },
+        {
+          "localized_name": "clip",
+          "name": "clip",
+          "type": "CLIP",
+          "link": 5
+        },
+        {
+          "localized_name": "lora_name",
+          "name": "lora_name",
+          "type": "COMBO",
+          "widget": {
+            "name": "lora_name"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "strength_model",
+          "name": "strength_model",
+          "type": "FLOAT",
+          "widget": {
+            "name": "strength_model"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "strength_clip",
+          "name": "strength_clip",
+          "type": "FLOAT",
+          "widget": {
+            "name": "strength_clip"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "MODEL",
+          "name": "MODEL",
+          "type": "MODEL",
+          "links": null
+        },
+        {
+          "localized_name": "CLIP",
+          "name": "CLIP",
+          "type": "CLIP",
+          "links": [
+            6
+          ]
+        }
+      ],
+      "title": "Magic prompt LoRA (text encoder only)",
+      "widgets_values": [
+        "qwen3vl_8b_ideogram_4.6_magic_prompt_lora_bf16.safetensors",
+        0,
+        1
+      ],
+      "widgets_values_named": {
+        "lora_name": "qwen3vl_8b_ideogram_4.6_magic_prompt_lora_bf16.safetensors",
+        "strength_model": 0,
+        "strength_clip": 1
+      }
+    },
+    {
+      "id": 33,
+      "type": "Ideogram46MagicPrompt",
+      "pos": [
+        800,
+        1340
+      ],
+      "size": [
+        400,
+        312
+      ],
+      "flags": {},
+      "order": 9,
+      "mode": 0,
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.48.2",
+        "Node name for S&R": "Ideogram46MagicPrompt"
+      },
+      "inputs": [
+        {
+          "localized_name": "clip",
+          "name": "clip",
+          "type": "CLIP",
+          "link": 6
+        },
+        {
+          "localized_name": "prompt",
+          "name": "prompt",
+          "type": "STRING",
+          "widget": {
+            "name": "prompt"
+          },
+          "link": 7
+        },
+        {
+          "localized_name": "seed",
+          "name": "seed",
+          "type": "INT",
+          "widget": {
+            "name": "seed"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "max_length",
+          "name": "max_length",
+          "type": "INT",
+          "widget": {
+            "name": "max_length"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "temperature",
+          "name": "temperature",
+          "type": "FLOAT",
+          "widget": {
+            "name": "temperature"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "top_k",
+          "name": "top_k",
+          "type": "INT",
+          "widget": {
+            "name": "top_k"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "top_p",
+          "name": "top_p",
+          "type": "FLOAT",
+          "widget": {
+            "name": "top_p"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "width",
+          "name": "width",
+          "shape": 7,
+          "type": "INT",
+          "link": 8
+        },
+        {
+          "localized_name": "height",
+          "name": "height",
+          "shape": 7,
+          "type": "INT",
+          "link": 9
+        },
+        {
+          "name": "images",
+          "type": "COMFY_AUTOGROW_V3",
+          "link": null
+        },
+        {
+          "localized_name": "image1",
+          "name": "images.image1",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "caption",
+          "name": "caption",
+          "type": "STRING",
+          "links": [
+            11
+          ]
+        }
+      ],
+      "widgets_values": [
+        "",
+        42,
+        "fixed",
+        8192,
+        0.7,
+        20,
+        0.8
+      ],
+      "widgets_values_named": {
+        "prompt": "",
+        "seed": 42,
+        "control_after_generate": "fixed",
+        "max_length": 8192,
+        "temperature": 0.7,
+        "top_k": 20,
+        "top_p": 0.8
+      }
+    },
+    {
+      "id": 34,
+      "type": "ComfySwitchNode",
+      "pos": [
+        1180,
+        1340
+      ],
+      "size": [
+        270,
+        78
+      ],
+      "flags": {},
+      "order": 10,
+      "mode": 0,
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.48.2",
+        "Node name for S&R": "ComfySwitchNode"
+      },
+      "inputs": [
+        {
+          "localized_name": "switch",
+          "name": "switch",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "switch"
+          },
+          "link": 12
+        },
+        {
+          "localized_name": "on_false",
+          "name": "on_false",
+          "shape": 7,
+          "type": "STRING",
+          "link": 10
+        },
+        {
+          "localized_name": "on_true",
+          "name": "on_true",
+          "shape": 7,
+          "type": "STRING",
+          "link": 11
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "output",
+          "name": "output",
+          "type": "STRING",
+          "links": [
+            13
+          ]
+        }
+      ],
+      "title": "Use the magic prompt caption",
+      "widgets_values": [
+        false
+      ],
+      "widgets_values_named": {
+        "switch": false
+      }
+    },
+    {
       "id": 15,
       "type": "Ideogram4Scheduler",
       "pos": [
@@ -428,7 +821,7 @@
         178
       ],
       "flags": {},
-      "order": 6,
+      "order": 11,
       "mode": 0,
       "properties": {
         "cnr_id": "comfy-core",
@@ -452,7 +845,7 @@
           "widget": {
             "name": "width"
           },
-          "link": 4
+          "link": 14
         },
         {
           "localized_name": "height",
@@ -461,7 +854,7 @@
           "widget": {
             "name": "height"
           },
-          "link": 5
+          "link": 15
         },
         {
           "localized_name": "mu",
@@ -498,7 +891,7 @@
           "name": "SIGMAS",
           "type": "SIGMAS",
           "links": [
-            12
+            22
           ]
         }
       ],
@@ -532,7 +925,7 @@
         58
       ],
       "flags": {},
-      "order": 7,
+      "order": 12,
       "mode": 0,
       "properties": {
         "cnr_id": "comfy-core",
@@ -556,7 +949,7 @@
           "name": "SAMPLER",
           "type": "SAMPLER",
           "links": [
-            10
+            20
           ]
         }
       ],
@@ -579,7 +972,7 @@
         82
       ],
       "flags": {},
-      "order": 8,
+      "order": 13,
       "mode": 0,
       "properties": {
         "cnr_id": "comfy-core",
@@ -603,7 +996,7 @@
           "name": "INT",
           "type": "INT",
           "links": [
-            6
+            16
           ]
         }
       ],
@@ -629,7 +1022,7 @@
         82
       ],
       "flags": {},
-      "order": 9,
+      "order": 14,
       "mode": 0,
       "properties": {
         "cnr_id": "comfy-core",
@@ -644,7 +1037,7 @@
           "widget": {
             "name": "noise_seed"
           },
-          "link": 6
+          "link": 16
         }
       ],
       "outputs": [
@@ -653,7 +1046,7 @@
           "name": "NOISE",
           "type": "NOISE",
           "links": [
-            11
+            21
           ]
         }
       ],
@@ -678,7 +1071,7 @@
         46
       ],
       "flags": {},
-      "order": 10,
+      "order": 15,
       "mode": 0,
       "properties": {
         "cnr_id": "comfy-core",
@@ -690,13 +1083,13 @@
           "localized_name": "model",
           "name": "model",
           "type": "MODEL",
-          "link": 7
+          "link": 17
         },
         {
           "localized_name": "conditioning",
           "name": "conditioning",
           "type": "CONDITIONING",
-          "link": 8
+          "link": 18
         }
       ],
       "outputs": [
@@ -705,7 +1098,7 @@
           "name": "GUIDER",
           "type": "GUIDER",
           "links": [
-            9
+            19
           ]
         }
       ]
@@ -722,7 +1115,7 @@
         106
       ],
       "flags": {},
-      "order": 11,
+      "order": 16,
       "mode": 0,
       "properties": {
         "cnr_id": "comfy-core",
@@ -734,31 +1127,31 @@
           "localized_name": "noise",
           "name": "noise",
           "type": "NOISE",
-          "link": 11
+          "link": 21
         },
         {
           "localized_name": "guider",
           "name": "guider",
           "type": "GUIDER",
-          "link": 9
+          "link": 19
         },
         {
           "localized_name": "sampler",
           "name": "sampler",
           "type": "SAMPLER",
-          "link": 10
+          "link": 20
         },
         {
           "localized_name": "sigmas",
           "name": "sigmas",
           "type": "SIGMAS",
-          "link": 12
+          "link": 22
         },
         {
           "localized_name": "latent_image",
           "name": "latent_image",
           "type": "LATENT",
-          "link": 13
+          "link": 23
         }
       ],
       "outputs": [
@@ -767,7 +1160,7 @@
           "name": "output",
           "type": "LATENT",
           "links": [
-            14
+            24
           ]
         },
         {
@@ -790,7 +1183,7 @@
         46
       ],
       "flags": {},
-      "order": 12,
+      "order": 17,
       "mode": 0,
       "properties": {
         "cnr_id": "comfy-core",
@@ -802,13 +1195,13 @@
           "localized_name": "samples",
           "name": "samples",
           "type": "LATENT",
-          "link": 14
+          "link": 24
         },
         {
           "localized_name": "vae",
           "name": "vae",
           "type": "VAE",
-          "link": 15
+          "link": 25
         }
       ],
       "outputs": [
@@ -817,7 +1210,7 @@
           "name": "IMAGE",
           "type": "IMAGE",
           "links": [
-            16
+            26
           ]
         }
       ]
@@ -834,7 +1227,7 @@
         58
       ],
       "flags": {},
-      "order": 13,
+      "order": 18,
       "mode": 0,
       "properties": {
         "cnr_id": "comfy-core",
@@ -845,7 +1238,7 @@
           "localized_name": "images",
           "name": "images",
           "type": "IMAGE",
-          "link": 16
+          "link": 26
         },
         {
           "localized_name": "filename_prefix",
@@ -901,6 +1294,86 @@
     ],
     [
       4,
+      1,
+      0,
+      32,
+      0,
+      "MODEL"
+    ],
+    [
+      5,
+      2,
+      0,
+      32,
+      1,
+      "CLIP"
+    ],
+    [
+      6,
+      32,
+      1,
+      33,
+      0,
+      "CLIP"
+    ],
+    [
+      7,
+      30,
+      0,
+      33,
+      1,
+      "STRING"
+    ],
+    [
+      8,
+      6,
+      0,
+      33,
+      7,
+      "INT"
+    ],
+    [
+      9,
+      6,
+      1,
+      33,
+      8,
+      "INT"
+    ],
+    [
+      10,
+      30,
+      0,
+      34,
+      1,
+      "STRING"
+    ],
+    [
+      11,
+      33,
+      0,
+      34,
+      2,
+      "STRING"
+    ],
+    [
+      12,
+      31,
+      0,
+      34,
+      0,
+      "BOOLEAN"
+    ],
+    [
+      13,
+      34,
+      0,
+      5,
+      0,
+      "STRING"
+    ],
+    [
+      14,
       6,
       0,
       15,
@@ -908,7 +1381,7 @@
       "INT"
     ],
     [
-      5,
+      15,
       6,
       1,
       15,
@@ -916,7 +1389,7 @@
       "INT"
     ],
     [
-      6,
+      16,
       28,
       0,
       22,
@@ -924,7 +1397,7 @@
       "INT"
     ],
     [
-      7,
+      17,
       1,
       0,
       24,
@@ -932,7 +1405,7 @@
       "MODEL"
     ],
     [
-      8,
+      18,
       5,
       0,
       24,
@@ -940,7 +1413,7 @@
       "CONDITIONING"
     ],
     [
-      9,
+      19,
       24,
       0,
       25,
@@ -948,7 +1421,7 @@
       "GUIDER"
     ],
     [
-      10,
+      20,
       21,
       0,
       25,
@@ -956,7 +1429,7 @@
       "SAMPLER"
     ],
     [
-      11,
+      21,
       22,
       0,
       25,
@@ -964,7 +1437,7 @@
       "NOISE"
     ],
     [
-      12,
+      22,
       15,
       0,
       25,
@@ -972,7 +1445,7 @@
       "SIGMAS"
     ],
     [
-      13,
+      23,
       7,
       0,
       25,
@@ -980,7 +1453,7 @@
       "LATENT"
     ],
     [
-      14,
+      24,
       25,
       0,
       26,
@@ -988,7 +1461,7 @@
       "LATENT"
     ],
     [
-      15,
+      25,
       3,
       0,
       26,
@@ -996,7 +1469,7 @@
       "VAE"
     ],
     [
-      16,
+      26,
       26,
       0,
       27,
@@ -1010,8 +1483,12 @@
     "linearData": {
       "inputs": [
         [
-          5,
-          "text"
+          30,
+          "value"
+        ],
+        [
+          31,
+          "value"
         ],
         [
           28,
