@@ -190,6 +190,41 @@ test('images go to the image inputs in order', () => {
   );
 });
 
+test('an image with a key goes to that input; other keys are refused', () => {
+  const r = resolveParams(
+    [{ type: 'image', data: 'AAAA', mimeType: 'image/png', key: '40.image' }],
+    inputs,
+    prompt,
+  );
+  assert.deepEqual(r.images, [
+    { key: '40.image', data: 'AAAA', mimeType: 'image/png' },
+  ]);
+  for (const key of ['4.seed', '99.image']) {
+    assert.throws(
+      () =>
+        resolveParams(
+          [{ type: 'image', data: 'A', mimeType: 'image/png', key }],
+          inputs,
+          prompt,
+        ),
+      ParamsError,
+      key,
+    );
+  }
+  assert.throws(
+    () =>
+      resolveParams(
+        [
+          { type: 'image', data: 'A', mimeType: 'image/png', key: '40.image' },
+          { type: 'image', data: 'B', mimeType: 'image/png', key: '40.image' },
+        ],
+        inputs,
+        prompt,
+      ),
+    ParamsError,
+  );
+});
+
 test('unknown keys, wrong types and values outside the choices are refused', () => {
   const bad = (json: string): RegExp | undefined => {
     try {

@@ -77,10 +77,10 @@ test('a partial result shows the queue, then the seconds', () => {
       ),
     );
   assert.match(
-    partial({ seconds: 0, queuePosition: 2 }),
+    partial({ promptId: 'p', seconds: 0, queuePosition: 2 }),
     /Waiting in ComfyUI's queue \(2\)/,
   );
-  assert.match(partial({ seconds: 5 }), /Generating… 5 s/);
+  assert.match(partial({ promptId: 'p', seconds: 5 }), /Generating… 5 s/);
 });
 
 test('an error result shows the error text', () => {

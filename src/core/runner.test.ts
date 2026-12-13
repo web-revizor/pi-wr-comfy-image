@@ -83,6 +83,19 @@ test('progress is reported on every poll while the run is going', async () => {
   assert.equal(seen.length, 2);
 });
 
+test('progress carries the id of the prompt sent to ComfyUI', async () => {
+  const ids: string[] = [];
+  const result = await runWorkflow(
+    fakeClient(2).client,
+    entry,
+    workflow(),
+    info,
+    [],
+    { timeoutMs: 5000, pollMs: 1, onProgress: (p) => ids.push(p.promptId) },
+  );
+  assert.deepEqual(ids, [result.promptId, result.promptId]);
+});
+
 test('progress reports the queue position while pending', async () => {
   const { client } = fakeClient(3);
   const positions = [2, 1];

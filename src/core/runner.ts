@@ -41,6 +41,8 @@ export interface RunOptions {
 }
 
 export interface Progress {
+  /** The prompt sent to ComfyUI: its websocket progress messages carry this id. */
+  promptId: string;
   /** Seconds since the run was queued. */
   seconds: number;
   /** Place in ComfyUI's queue while the job waits to start. */
@@ -254,6 +256,7 @@ export async function runWorkflow(
         done = entryNow;
       } else {
         opts.onProgress?.({
+          promptId,
           seconds: Math.round((Date.now() - started) / 1000),
           ...(queuePosition === undefined ? {} : { queuePosition }),
         });

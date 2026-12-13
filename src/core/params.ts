@@ -5,10 +5,13 @@ import {
   widgetOf,
 } from './appInputs.js';
 
-/** The tool call as content blocks: text blocks and base64 image blocks. */
+/**
+ * The tool call as content blocks: text blocks and base64 image blocks. An image with a `key` goes to that image
+ * input; without one, to the next image input in App Mode order.
+ */
 export type InputBlock =
   | { type: 'text'; text: string }
-  | { type: 'image'; data: string; mimeType: string };
+  | { type: 'image'; data: string; mimeType: string; key?: string };
 
 export class ParamsError extends Error {}
 
@@ -162,10 +165,18 @@ export function resolveParams(
   const imageInputs = inputs.filter((i) => i.kind === 'image');
   for (const block of input) {
     if (block.type === 'image') {
-      const target = imageInputs[images.length];
-      if (!target) {
+      const target =
+        block.key === undefined
+          ? imageInputs.find((i) => !images.some((im) => im.key === i.key))
+          : byName.get(block.key);
+      if (block.key !== undefined && target?.kind !== 'image') {
+        throw new ParamsError(`"${block.key}" is not an image input`);
+      }
+      if (!target || images.some((im) => im.key === target.key)) {
         throw new ParamsError(
-          `this workflow takes ${imageInputs.length} image(s), got more`,
+          block.key === undefined
+            ? `this workflow takes ${imageInputs.length} image(s), got more`
+            : `two images for "${block.key}"`,
         );
       }
       images.push({
