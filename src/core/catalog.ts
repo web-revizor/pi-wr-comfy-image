@@ -19,7 +19,8 @@ import {
   type UiNode,
   type UiWorkflow,
 } from './comfy/types.js';
-import { type Config, globMatch } from './config.js';
+import type { Config } from './config.js';
+import { globMatch } from './glob.js';
 import { ConvertError, toApiPrompt } from './convert/toApiPrompt.js';
 
 /** One App Mode image workflow offered by the tools. */
