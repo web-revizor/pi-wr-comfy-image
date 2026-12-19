@@ -72,14 +72,15 @@ The command lists the model files ComfyUI does not have yet, with download links
 
 "a lighthouse on a cliff at sunset, oil painting":
 
-![FLUX.3 klein and Qwen-Image 2.1, text to image](https://raw.githubusercontent.com/web-revizor/pi-wr-comfy-image/main/docs/images/t2i.jpg)
+![FLUX.3 klein, Qwen-Image 2.1 and Ideogram 4.6, text to image](https://raw.githubusercontent.com/web-revizor/pi-wr-comfy-image/main/docs/images/t2i.jpg)
 
 "make it a snowy winter night":
 
-![Input image, FLUX.3 klein edit and Qwen-Image 2.1 edit](https://raw.githubusercontent.com/web-revizor/pi-wr-comfy-image/main/docs/images/edit.jpg)
+![Input image, then its FLUX.3 klein, Qwen-Image 2.1 and Ideogram 4.6 edits](https://raw.githubusercontent.com/web-revizor/pi-wr-comfy-image/main/docs/images/edit.jpg)
 
-RTX 3060 12 GB, 1024×1024, default steps (FLUX.3 klein 16, Qwen-Image 25), time of a run with the models already loaded,
-peak memory of the whole card. Qwen-Image ran with the `qwen3vl_8b_w4a8` text encoder.
+RTX 3060 12 GB, 1024×1024, default steps (FLUX.3 klein 16, Qwen-Image 25, Ideogram 12), time of a run with the models
+already loaded, peak memory of the whole card. Qwen-Image and Ideogram ran with the `qwen3vl_8b_w4a8` text encoder,
+Ideogram with `magic_prompt` on: the first image of a new prompt takes about 40 s longer, a first edit about 20 s.
 
 More from Qwen-Image 2.1, generated images on top, the same images edited below:
 

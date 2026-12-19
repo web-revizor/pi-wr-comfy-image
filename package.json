@@ -1,6 +1,6 @@
 {
   "name": "pi-wr-comfy-image",
-  "version": "0.6.1",
+  "version": "0.7.0",
   "description": "Generate images in pi with your ComfyUI App Mode workflows: two plain tools, comfy_workflow_inputs and comfy_generate",
   "license": "Apache-2.0",
   "repository": {
@@ -28,7 +28,8 @@
   "pi": {
     "extensions": [
       "./dist"
-    ]
+    ],
+    "image": "https://raw.githubusercontent.com/web-revizor/pi-wr-comfy-image/main/docs/images/social-preview.png"
   },
   "files": [
     "dist",
@@ -79,6 +80,7 @@
     "zod": "^4.6.6"
   },
   "resolutions": {
-    "minimatch": "11.0.10"
+    "minimatch": "11.0.10",
+    "semver": "7.8.6"
   }
 }
