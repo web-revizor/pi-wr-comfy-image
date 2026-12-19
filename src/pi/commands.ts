@@ -116,7 +116,7 @@ export function registerCommands(pi: ExtensionAPI, deps: CommandDeps): void {
   });
 
   pi.registerCommand('comfy-install-workflows', {
-    description: `Copy the bundled minimal workflows (Qwen-Image 2.1; FLUX.2 klein, deprecated) into ComfyUI workflows/${INSTALL_DIR}/ (never overwrites) and list missing model files`,
+    description: `Copy the bundled minimal workflows (FLUX.3 klein, Ideogram 4.6, Qwen-Image 2.1; FLUX.2 klein, deprecated) into ComfyUI workflows/${INSTALL_DIR}/ (never overwrites) and list missing model files`,
     handler: run(async (_args, ctx) => {
       const result = await deps.core.install();
       deps.apply(deps.getConfig());

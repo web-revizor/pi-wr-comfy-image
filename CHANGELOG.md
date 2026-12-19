@@ -1,5 +1,19 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- Bundled workflows `ideogram46_t2i` and `ideogram46_edit` (Ideogram 4.6 dev, 12 steps, ComfyUI 0.48 or newer); run
+  `/comfy-install-workflows` to get them. `magic_prompt` (on by default) rewrites the prompt into a detailed caption
+  with Ideogram's LoRA, an extra 0.84 GB file. The edit puts back the pixels it did not change. Ideogram 4.6 has its own
+  license: see [Model licenses](docs/workflows.md#model-licenses). Tested on a 12 GB card: see
+  [Workflows](docs/workflows.md#model-files).
+
+### Changed
+
+- Tested with ComfyUI 0.48.2.
+
 ## [0.6.1]
 
 ### Security

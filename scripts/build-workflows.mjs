@@ -64,6 +64,27 @@ const KLEIN3 = {
   },
 };
 
+// Text encoder and VAE are byte-identical to the Qwen-Image 2.1 and FLUX files of the same name.
+const IDEOGRAM46_REPO = `${HF}/ideogram-ai/Ideogram-4.6-dev-Comfy/resolve/main`;
+const IDEOGRAM46 = {
+  unet: {
+    name: 'ideogram_4.6_int8_convrot.safetensors',
+    directory: 'diffusion_models',
+    url: `${IDEOGRAM46_REPO}/diffusion_models/ideogram_4.6_int8_convrot.safetensors`,
+  },
+  clip: QWEN21.clip,
+  vae: {
+    name: 'flux2-vae.safetensors',
+    directory: 'vae',
+    url: `${IDEOGRAM46_REPO}/vae/flux2-vae.safetensors`,
+  },
+  lora: {
+    name: 'qwen3vl_8b_ideogram_4.6_magic_prompt_lora_bf16.safetensors',
+    directory: 'loras',
+    url: `${IDEOGRAM46_REPO}/loras/qwen3vl_8b_ideogram_4.6_magic_prompt_lora_bf16.safetensors`,
+  },
+};
+
 /**
  * One workflow: nodes `{ id, type, title, widgets, model, col, row }`, links
  * `[fromId, outputName, toId, inputName]`, App Mode inputs `[id, widget]` and
@@ -216,6 +237,126 @@ const flux3Tail = (latentFrom, positive, negative) => [
   [8, 'LATENT', 9, 'samples'],
   [3, 'VAE', 9, 'vae'],
   [9, 'IMAGE', 10, 'images'],
+];
+
+// Ideogram 4.6 dev, as in ComfyUI's image_ideogram_4_6_* templates: 12 steps, no CFG, Ideogram4Scheduler with the
+// 4.6 values.
+const ideogram46Tail = (sizeFrom, latentFrom, conditioningFrom, imageTo) => [
+  {
+    id: 15,
+    type: 'Ideogram4Scheduler',
+    title: 'Steps',
+    widgets: { steps: 12, mu: 1.25, std: 2.25, alpha: 0.25 },
+    col: 2,
+    row: 3,
+  },
+  {
+    id: 21,
+    type: 'KSamplerSelect',
+    widgets: { sampler_name: 'euler' },
+    col: 3,
+    row: 1,
+  },
+  {
+    id: 28,
+    type: 'PrimitiveInt',
+    title: 'Seed',
+    widgets: { value: 0, 'value:control': 'randomize' },
+    col: 2,
+    row: 5,
+  },
+  { id: 22, type: 'RandomNoise', col: 3, row: 2 },
+  { id: 24, type: 'BasicGuider', col: 3, row: 0 },
+  { id: 25, type: 'SamplerCustomAdvanced', col: 4, row: 0 },
+  { id: 26, type: 'VAEDecode', col: 5, row: 0 },
+  {
+    id: 27,
+    type: 'SaveImage',
+    title: 'Result',
+    widgets: { filename_prefix: 'pi/ideogram46' },
+    col: 7,
+    row: 0,
+  },
+  [sizeFrom, 'width', 15, 'width'],
+  [sizeFrom, 'height', 15, 'height'],
+  [28, 'INT', 22, 'noise_seed'],
+  [1, 'MODEL', 24, 'model'],
+  conditioningFrom,
+  [24, 'GUIDER', 25, 'guider'],
+  [21, 'SAMPLER', 25, 'sampler'],
+  [22, 'NOISE', 25, 'noise'],
+  [15, 'SIGMAS', 25, 'sigmas'],
+  latentFrom,
+  [25, 'output', 26, 'samples'],
+  [3, 'VAE', 26, 'vae'],
+  imageTo,
+];
+
+// The templates' magic prompt branch: the text encoder with Ideogram's LoRA rewrites the prompt into the caption
+// the model was trained on, and the encoder without the LoRA encodes it. The switch is lazy, so with "Magic prompt"
+// off the rewrite does not run. Its own fixed seed lets ComfyUI reuse the caption while only the image seed changes.
+const ideogram46MagicPrompt = (sizeFrom, imageFrom) => [
+  {
+    id: 30,
+    type: 'PrimitiveStringMultiline',
+    title: 'Prompt',
+    widgets: { value: '' },
+    col: 0,
+    row: 4,
+  },
+  {
+    id: 31,
+    type: 'PrimitiveBoolean',
+    title: 'Magic prompt',
+    widgets: { value: true },
+    col: 0,
+    row: 5,
+  },
+  {
+    id: 32,
+    type: 'LoraLoader',
+    title: 'Magic prompt LoRA (text encoder only)',
+    widgets: {
+      lora_name: IDEOGRAM46.lora.name,
+      strength_model: 0,
+      strength_clip: 1,
+    },
+    model: IDEOGRAM46.lora,
+    col: 1,
+    row: 5,
+  },
+  {
+    id: 33,
+    type: 'Ideogram46MagicPrompt',
+    widgets: {
+      seed: 42,
+      'seed:control': 'fixed',
+      max_length: 8192,
+      temperature: 0.7,
+      top_k: 20,
+      top_p: 0.8,
+    },
+    col: 2,
+    row: 5,
+  },
+  {
+    id: 34,
+    type: 'ComfySwitchNode',
+    title: 'Use the magic prompt caption',
+    col: 3,
+    row: 5,
+  },
+  [1, 'MODEL', 32, 'model'],
+  [2, 'CLIP', 32, 'clip'],
+  [32, 'CLIP', 33, 'clip'],
+  [30, 'STRING', 33, 'prompt'],
+  [sizeFrom, 'width', 33, 'width'],
+  [sizeFrom, 'height', 33, 'height'],
+  ...(imageFrom ? [[imageFrom, 'IMAGE', 33, 'images.image1']] : []),
+  [30, 'STRING', 34, 'on_false'],
+  [33, 'caption', 34, 'on_true'],
+  [31, 'BOOLEAN', 34, 'switch'],
+  [34, 'output', 5, 'text'],
 ];
 
 const split = (items) => ({
@@ -558,6 +699,118 @@ const WORKFLOWS = {
       [2, 'clip_name'],
     ],
     outputs: [10],
+  },
+  ideogram46_t2i: {
+    ...split([
+      ...loaders(IDEOGRAM46, 'ideogram4'),
+      { id: 5, type: 'CLIPTextEncode', col: 1, row: 0 },
+      {
+        id: 6,
+        type: 'ResolutionSelector',
+        title: 'Size',
+        widgets: { aspect_ratio: '1:1 (Square)', megapixels: 1, multiple: 32 },
+        col: 1,
+        row: 1,
+      },
+      {
+        id: 7,
+        type: 'EmptyFlux2LatentImage',
+        widgets: { batch_size: 1 },
+        col: 2,
+        row: 1,
+      },
+      [2, 'CLIP', 5, 'clip'],
+      [6, 'width', 7, 'width'],
+      [6, 'height', 7, 'height'],
+      ...ideogram46MagicPrompt(6),
+      ...ideogram46Tail(
+        6,
+        [7, 'LATENT', 25, 'latent_image'],
+        [5, 'CONDITIONING', 24, 'conditioning'],
+        [26, 'IMAGE', 27, 'images'],
+      ),
+    ]),
+    inputs: [
+      [30, 'value'],
+      [31, 'value'],
+      [28, 'value'],
+      [15, 'steps'],
+      [6, 'aspect_ratio'],
+      [6, 'megapixels'],
+      [1, 'unet_name'],
+      [2, 'clip_name'],
+    ],
+    outputs: [27],
+  },
+  // The edit keeps the picture's aspect: it is scaled to `megapixels` in steps of 32, and Snapback puts back the
+  // pixels the edit did not change.
+  ideogram46_edit: {
+    ...split([
+      ...loaders(IDEOGRAM46, 'ideogram4'),
+      {
+        id: 4,
+        type: 'LoadImage',
+        title: 'Input image',
+        widgets: { image: 'example.png' },
+        col: 0,
+        row: 3,
+      },
+      { id: 5, type: 'CLIPTextEncode', col: 1, row: 0 },
+      {
+        id: 6,
+        type: 'ImageScaleToTotalPixels',
+        title: 'Size',
+        widgets: {
+          upscale_method: 'lanczos',
+          megapixels: 1,
+          resolution_steps: 32,
+        },
+        col: 1,
+        row: 3,
+      },
+      { id: 11, type: 'GetImageSize', col: 1, row: 4 },
+      {
+        id: 13,
+        type: 'ReferenceMultiLatent',
+        title: 'Reference',
+        widgets: { resolution: 'keep resolution' },
+        col: 2,
+        row: 0,
+      },
+      {
+        id: 29,
+        type: 'Ideogram46Snapback',
+        title: 'Keep unchanged pixels',
+        col: 6,
+        row: 0,
+      },
+      [2, 'CLIP', 5, 'clip'],
+      [4, 'IMAGE', 6, 'image'],
+      [6, 'IMAGE', 11, 'image'],
+      [5, 'CONDITIONING', 13, 'positive'],
+      [3, 'VAE', 13, 'vae'],
+      [6, 'IMAGE', 13, 'images.image0'],
+      [26, 'IMAGE', 29, 'image'],
+      [6, 'IMAGE', 29, 'reference'],
+      ...ideogram46MagicPrompt(11, 6),
+      ...ideogram46Tail(
+        11,
+        [13, 'empty_latent', 25, 'latent_image'],
+        [13, 'positive', 24, 'conditioning'],
+        [29, 'IMAGE', 27, 'images'],
+      ),
+    ]),
+    inputs: [
+      [30, 'value'],
+      [4, 'image'],
+      [31, 'value'],
+      [28, 'value'],
+      [15, 'steps'],
+      [6, 'megapixels'],
+      [1, 'unet_name'],
+      [2, 'clip_name'],
+    ],
+    outputs: [27],
   },
 };
 
