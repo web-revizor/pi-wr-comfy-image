@@ -3,6 +3,8 @@ name: Release
 on:
   push:
     branches: [main]
+    # Documentation alone starts no build.
+    paths-ignore: ['**.md', 'dev-docs/**', 'docs/**', 'changelog/**']
   workflow_dispatch:
 
 permissions: {}

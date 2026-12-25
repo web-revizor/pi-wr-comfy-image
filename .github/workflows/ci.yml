@@ -2,8 +2,11 @@ name: CI
 
 on:
   pull_request:
+    paths-ignore: ['**.md', 'dev-docs/**', 'docs/**', 'changelog/**']
   push:
     branches-ignore: [main]
+    # Documentation alone starts no build.
+    paths-ignore: ['**.md', 'dev-docs/**', 'docs/**', 'changelog/**']
 
 permissions:
   contents: read
