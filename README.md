@@ -20,7 +20,7 @@ tool for small models, or every workflow and param for capable ones, including s
 
 ## Quick start
 
-Requirements: pi ≥ 1.7.0, Node 24, a running ComfyUI (≥ 0.38; tested with 0.48.2).
+Requirements: pi ≥ 1.7.0, Node 24, a running ComfyUI (≥ 0.38; tested with 0.50.0).
 
 ```bash
 pi install npm:pi-wr-comfy-image
