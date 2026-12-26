@@ -449,24 +449,24 @@
     hashery "^1.5.1"
     keyv "^5.6.0"
 
-"@earendil-works/pi-agent-core@1.10.0":
-  version "1.10.0"
-  resolved "https://registry.yarnpkg.com/@earendil-works/pi-agent-core/-/pi-agent-core-1.10.0.tgz#34c7c39b75146e9c8ae99474505b839302f14279"
-  integrity sha512-dxsOeeJIWmTJyWPFvQkfCZcQCLlmqcmRRNnxjzJ6RbgedqqPqs1XfxyXgKd1zllgk7oXAk54Iw6tFb+1F6GC5g==
+"@earendil-works/pi-agent-core@1.12.0":
+  version "1.12.0"
+  resolved "https://registry.yarnpkg.com/@earendil-works/pi-agent-core/-/pi-agent-core-1.12.0.tgz#3275221669b99acba83cbf83f4eb9b119586f003"
+  integrity sha512-lOE6giImdk6Wi4WIPCSqBVJMtSuUhl7ws+eJRfskunHcZQ0bbWCXqRYEdMj0e01iJNZ+4O/pSUa3MLXSdug9ow==
   dependencies:
-    "@earendil-works/pi-ai" "1.10.0"
-    "@earendil-works/pi-schema" "1.10.0"
+    "@earendil-works/pi-ai" "1.12.0"
+    "@earendil-works/pi-schema" "1.12.0"
 
-"@earendil-works/pi-ai@1.10.0":
-  version "1.10.0"
-  resolved "https://registry.yarnpkg.com/@earendil-works/pi-ai/-/pi-ai-1.10.0.tgz#6a3901eaccfcd92be28b82f7d5c7cf1a46225f3b"
-  integrity sha512-hLqgzg3X5kNHgNAHo38LX/er0U3nDpsoO/bWRpGu79LcHzXv95oN1kuGx3xJBBIOu4TdEWhbZ0os2Bz7DEon8g==
+"@earendil-works/pi-ai@1.12.0":
+  version "1.12.0"
+  resolved "https://registry.yarnpkg.com/@earendil-works/pi-ai/-/pi-ai-1.12.0.tgz#9d4ccc359d0bad46fd1be2a43765de5ff2cd9000"
+  integrity sha512-JaQvaX24cTrreTFmMI9MvU2ISXCHlUe+S5NYRLhdjXkwpUEwUF8JWhNig3bqcZmQqWVj5Mvx+hMqkeWL28zSMw==
   dependencies:
     "@anthropic-ai/sdk" "0.129.0"
     "@aws-sdk/client-bedrock-runtime" "3.1127.0"
     "@aws-sdk/credential-provider-node" "3.972.82"
-    "@earendil-works/pi-schema" "1.10.0"
-    "@earendil-works/pi-telemetry" "1.10.0"
+    "@earendil-works/pi-schema" "1.12.0"
+    "@earendil-works/pi-telemetry" "1.12.0"
     "@google/genai" "3.6.1"
     "@smithy/node-http-handler" "4.12.1"
     http-proxy-agent "9.1.0"
@@ -474,24 +474,24 @@
     openai "7.59.0"
     partial-json "0.1.7"
 
-"@earendil-works/pi-codemode@1.10.0":
-  version "1.10.0"
-  resolved "https://registry.yarnpkg.com/@earendil-works/pi-codemode/-/pi-codemode-1.10.0.tgz#4ca6d237c0bf98034203a7856e1a01b104e024f1"
-  integrity sha512-IRnv8LrzH/6W7Eb84MZpOMZiMazBX6BrOvOeOGOoFVF09Aan7nAvv4RuFJ68PB33Jpt+GeZsdWKLqdA0ymXXBA==
+"@earendil-works/pi-codemode@1.12.0":
+  version "1.12.0"
+  resolved "https://registry.yarnpkg.com/@earendil-works/pi-codemode/-/pi-codemode-1.12.0.tgz#8d05cb0f706b19a772d0acc8993fb925d83e3c0d"
+  integrity sha512-A3P5B7VwJIIa3MC+dLklNwKu6JIp4UYK5a+Ue8/a3bCIfmDXZgRYp0KeBGB7AVuC5zyRTsoW2xO3pFfIPH3/Ag==
   dependencies:
     quickjs-wasi "3.6.2"
 
-"@earendil-works/pi-coding-agent@^1.10.0":
-  version "1.10.0"
-  resolved "https://registry.yarnpkg.com/@earendil-works/pi-coding-agent/-/pi-coding-agent-1.10.0.tgz#7a30888a2a470133b82d73ef857e7a316d006c43"
-  integrity sha512-9300XHCA+1ZeRH8QeDhA2JVKhDhRAtyUZ5/goIzDMy0dfmNH+K4/wtLZczrSy10KyULW3c2a6E8XLmHqr6rArg==
+"@earendil-works/pi-coding-agent@^1.12.0":
+  version "1.12.0"
+  resolved "https://registry.yarnpkg.com/@earendil-works/pi-coding-agent/-/pi-coding-agent-1.12.0.tgz#5a23b5234b5053655486e445f0d1138980d54c5a"
+  integrity sha512-DI7YaoRnLoudJD1Foj+eN1aqTuXowMkM8Biix+IAstlSNPOMSdcESqQO8/YGLenf/JZOBzt5Cgc4FZs+ZANtXQ==
   dependencies:
-    "@earendil-works/pi-agent-core" "1.10.0"
-    "@earendil-works/pi-ai" "1.10.0"
-    "@earendil-works/pi-codemode" "1.10.0"
-    "@earendil-works/pi-mcp" "1.10.0"
-    "@earendil-works/pi-schema" "1.10.0"
-    "@earendil-works/pi-tui" "1.10.0"
+    "@earendil-works/pi-agent-core" "1.12.0"
+    "@earendil-works/pi-ai" "1.12.0"
+    "@earendil-works/pi-codemode" "1.12.0"
+    "@earendil-works/pi-mcp" "1.12.0"
+    "@earendil-works/pi-schema" "1.12.0"
+    "@earendil-works/pi-tui" "1.12.0"
     "@silvia-odwyer/photon-node" "0.3.4"
     brace-expansion "5.0.12"
     chalk "6.0.0"
@@ -502,36 +502,36 @@
     ignore "7.0.8"
     jiti "2.7.0"
     lovely-mermaid "0.3.3"
-    minimatch "11.0.9"
+    minimatch "11.0.13"
     proper-lockfile "4.1.2"
     quickjs-wasi "3.6.2"
-    semver "7.8.5"
+    semver "7.8.6"
     typebox "1.3.27"
     undici "8.12.4"
     yaml "2.9.0"
 
-"@earendil-works/pi-mcp@1.10.0":
-  version "1.10.0"
-  resolved "https://registry.yarnpkg.com/@earendil-works/pi-mcp/-/pi-mcp-1.10.0.tgz#8a71492e8dc45a27e681a641096e9d47bf3476c3"
-  integrity sha512-GI0f3pUrA1i2wk3kVlMslHeRwc+euBygW2EiZTWrUxRdRxgVZUSy4Z8sq87YwDpzYnUd0y22Atmm9ZGvzQJyVA==
+"@earendil-works/pi-mcp@1.12.0":
+  version "1.12.0"
+  resolved "https://registry.yarnpkg.com/@earendil-works/pi-mcp/-/pi-mcp-1.12.0.tgz#89942b2f21a39b081d86e94faf1ddc8467bf0917"
+  integrity sha512-9efq6eZL3w/mLIyXODxvvWI4aKY/S7eEi5YibPTMdY2mWcpldDf4HXl0Xqp5HShI9ECWEPSwdr6TS376lR6Wtw==
   dependencies:
-    "@earendil-works/pi-schema" "1.10.0"
+    "@earendil-works/pi-schema" "1.12.0"
     cross-spawn "7.1.2"
 
-"@earendil-works/pi-schema@1.10.0":
-  version "1.10.0"
-  resolved "https://registry.yarnpkg.com/@earendil-works/pi-schema/-/pi-schema-1.10.0.tgz#8a64a1c2c8a85d2dc72cc95c37b835b37b55d306"
-  integrity sha512-G3moKAoiX9rrv6OXdT4JFyOuzJB7rqbqWE2iYFS+gu0brg+vttdL3iitEoTqztcmPBVMHwtmCSt0fDE1f7WCBQ==
+"@earendil-works/pi-schema@1.12.0":
+  version "1.12.0"
+  resolved "https://registry.yarnpkg.com/@earendil-works/pi-schema/-/pi-schema-1.12.0.tgz#c3d8b6010089e8b2b22a2c05cc07cb8b1426e55f"
+  integrity sha512-S2EtyTUr3yatxbGNEOebOCQz7hY9UaRK7xps6Zmn00J2RYrkjejaqGWOxQRTMYOBWvn4HU0DGuT2JlPrS9IN6g==
 
-"@earendil-works/pi-telemetry@1.10.0":
-  version "1.10.0"
-  resolved "https://registry.yarnpkg.com/@earendil-works/pi-telemetry/-/pi-telemetry-1.10.0.tgz#6bbd510bed4fe763e6a20760f38a75501b23171d"
-  integrity sha512-70R8gy/oSRns1e58w1JJQiQjOtWcUdd7+uw5JJmtwRXkPZRsQGsJsmrZVs2qzlzadUKv8eNS9H7E4odUTXIqHw==
+"@earendil-works/pi-telemetry@1.12.0":
+  version "1.12.0"
+  resolved "https://registry.yarnpkg.com/@earendil-works/pi-telemetry/-/pi-telemetry-1.12.0.tgz#b40414bd41989e27d5670f01d0b1d84585cac562"
+  integrity sha512-URzs3Soo/BSWxmqT4A+TsrLGwnI7IzD6PQaNinovlsdeHbtrWq904gLtaEQkhqG1z0QSpBTa0lPUfuFhFjPEFw==
 
-"@earendil-works/pi-tui@1.10.0", "@earendil-works/pi-tui@^1.10.0":
-  version "1.10.0"
-  resolved "https://registry.yarnpkg.com/@earendil-works/pi-tui/-/pi-tui-1.10.0.tgz#170d6e99aaf1243bad7cd688fa9a51fa60b22891"
-  integrity sha512-EGXnXCExtIJ8Zl0VjSyeFz64rJ7Zu4Myheknr53R2AsfcPOrnoKbC1NlrNFK5H92B8S9SInXbOQVCMOWcsPIdg==
+"@earendil-works/pi-tui@1.12.0", "@earendil-works/pi-tui@^1.12.0":
+  version "1.12.0"
+  resolved "https://registry.yarnpkg.com/@earendil-works/pi-tui/-/pi-tui-1.12.0.tgz#6d2d6fd42d24dc8c5e156cafaf3c01fc61a9b07e"
+  integrity sha512-9fq9QGixJvZU2nxIepPf47mbSbgMywbS3Gal9mu/7Z5nSZSz8UV2zoJJvj+DPYUHCqh2H/Yas2j+pW1RMeQEww==
   dependencies:
     get-east-asian-width "1.6.0"
     marked "18.0.11"
@@ -1628,7 +1628,15 @@ marked@18.0.11:
   resolved "https://registry.yarnpkg.com/marked/-/marked-18.0.11.tgz#0f50ce5cdf25b2c07f67d3787220b64a5845cce1"
   integrity sha512-HnslJfsZkRPBDJRHvVtAaWlZHEpSu7u8LgQuJCELjRKuWR+hpq4A7sLq3p8HaI9ypVoXDXxV34CsQJEe1+J5Aw==
 
-minimatch@11.0.10, minimatch@11.0.9, minimatch@^11.0.1, minimatch@^11.0.5:
+minimatch@11.0.13:
+  version "11.0.13"
+  resolved "https://registry.yarnpkg.com/minimatch/-/minimatch-11.0.13.tgz#71d15b63ab3c587fff66f3bbdd4cd23a7b80479d"
+  integrity sha512-TWcAlkmh2ownNpGJH476QHAIPg4OOf/tp1RsGS6xsvdc9xmrhRvImOZamqTrcW6z22e/DAuMnGwGPS0loIE88w==
+  dependencies:
+    "@isaacs/nonrecursive-glob-match" "^1.1.0"
+    brace-expansion "^5.0.12"
+
+minimatch@^11.0.1, minimatch@^11.0.5:
   version "11.0.10"
   resolved "https://registry.yarnpkg.com/minimatch/-/minimatch-11.0.10.tgz#082ab490cc2f93849ecd04eed8175060fdd7c5c8"
   integrity sha512-L3/cjhQ5E6lft0VCp/2mO3Ic74RnutKy3rz7iGwp/6w1hKcO262g2rbfacFyw6eBig5OdI0nu5PpuA0/WQs9Tw==
@@ -1797,7 +1805,7 @@ safe-buffer@^5.0.1:
   resolved "https://registry.yarnpkg.com/safe-buffer/-/safe-buffer-5.2.1.tgz#1eaf9fa9bdb1fdd4ec75f58f9cdb4e6b7827eec6"
   integrity sha512-rp3So07KcdmmKbGvgaNxQSJr7bGVSVk5S9Eq1F+ppbRo70+YeaDxkw5Dd8NPN+GD6bjnYm2VuPuCXmpuYvmCXQ==
 
-semver@7.8.5, semver@7.8.6, semver@^7.7.3:
+semver@7.8.6, semver@^7.7.3:
   version "7.8.6"
   resolved "https://registry.yarnpkg.com/semver/-/semver-7.8.6.tgz#67c0cda133a3ceb6f70b803e67625bf969000424"
   integrity sha512-9lpSSU4Mly3mrtruwLs1eLK6+gzbzqeBFwRNjIjE+9LuDpWdYctrQlQ3ej1Ilgi7gknpsTRnPoLP8DpCHqHIJw==
