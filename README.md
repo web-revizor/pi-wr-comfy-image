@@ -6,6 +6,7 @@
 [![license](https://img.shields.io/npm/l/pi-wr-comfy-image)](LICENSE)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![built on Pi](https://img.shields.io/badge/built%20on-Pi-orange)](https://pi.dev)
+[![Made in Ukraine](https://img.shields.io/badge/made_in-Ukraine-ffd700.svg?labelColor=0057b7)](https://github.com/web-revizor)
 
 Generate images in [pi](https://github.com/earendil-works/pi) with your own ComfyUI workflows. Every **App Mode** workflow
 you save in ComfyUI that produces images can be run by the agent with one plain tool call — prompt, input images, aspect
