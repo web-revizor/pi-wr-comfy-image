@@ -54,7 +54,7 @@ object, so a script can make a batch or edit its own results.
 
 ## Ready-made workflows
 
-No App Mode workflows yet? Run `/comfy-install-workflows` in pi: it copies eight minimal workflows (core nodes only)
+No App Mode workflows yet? Run `/comfy-install-workflows` in pi: it copies ten minimal workflows (core nodes only)
 into ComfyUI's `workflows/pi-wr-comfy-image/` and never overwrites a file that is already there.
 
 | Workflow                             | What it does                                |
@@ -65,6 +65,8 @@ into ComfyUI's `workflows/pi-wr-comfy-image/` and never overwrites a file that i
 | `pi-wr-comfy-image/flux3_klein_edit` | FLUX.3 klein, edit an image                 |
 | `pi-wr-comfy-image/ideogram46_t2i`   | Ideogram 4.6, text to image                 |
 | `pi-wr-comfy-image/ideogram46_edit`  | Ideogram 4.6, edit an image                 |
+| `pi-wr-comfy-image/moss_t2i`         | MOSS-Image, text to image                   |
+| `pi-wr-comfy-image/moss_edit`        | MOSS-Image, edit an image                   |
 | `pi-wr-comfy-image/qwen21_t2i`       | Qwen-Image 2.1, text to image               |
 | `pi-wr-comfy-image/qwen21_edit`      | Qwen-Image 2.1, edit an image               |
 
@@ -72,15 +74,22 @@ The command lists the model files ComfyUI does not have yet, with download links
 
 "a lighthouse on a cliff at sunset, oil painting":
 
-![FLUX.3 klein, Qwen-Image 2.1 and Ideogram 4.6, text to image](https://raw.githubusercontent.com/web-revizor/pi-wr-comfy-image/main/docs/images/t2i.jpg)
+![FLUX.3 klein, Qwen-Image 2.1, Ideogram 4.6 and MOSS-Image, text to image](https://raw.githubusercontent.com/web-revizor/pi-wr-comfy-image/main/docs/images/t2i.jpg)
 
 "make it a snowy winter night":
 
-![Input image, then its FLUX.3 klein, Qwen-Image 2.1 and Ideogram 4.6 edits](https://raw.githubusercontent.com/web-revizor/pi-wr-comfy-image/main/docs/images/edit.jpg)
+![Input image, then its FLUX.3 klein, Qwen-Image 2.1, Ideogram 4.6 and MOSS-Image edits](https://raw.githubusercontent.com/web-revizor/pi-wr-comfy-image/main/docs/images/edit.jpg)
 
-RTX 3060 12 GB, 1024×1024, default steps (FLUX.3 klein 16, Qwen-Image 25, Ideogram 12), time of a run with the models
+RTX 3060 12 GB, 1024×1024, default steps (FLUX.3 klein 16, Qwen-Image 25, Ideogram 12, MOSS-Image 25 and
+30 for the edit), time of a run with the models
 already loaded, peak memory of the whole card. Qwen-Image and Ideogram ran with the `qwen3vl_8b_w4a8` text encoder,
-Ideogram with `magic_prompt` on: the first image of a new prompt takes about 40 s longer, a first edit about 20 s.
+Ideogram with `magic_prompt` on: the first image of a new prompt takes about 40 s longer, a first edit about 20 s. MOSS-Image
+got a longer edit instruction that also names what to keep: with the short one it redraws the scene (see
+[Workflows](docs/workflows.md#model-files)).
+
+Text in the image, from MOSS-Image:
+
+![MOSS-Image: a bakery with the sign MOON & RYE and a chalkboard, and a Ukrainian travel poster](https://raw.githubusercontent.com/web-revizor/pi-wr-comfy-image/main/docs/images/moss-text.jpg)
 
 More from Qwen-Image 2.1, generated images on top, the same images edited below:
 
@@ -133,6 +142,6 @@ own cards. To see this plugin's view, add the tools to its `excludeRenderers` in
 ## License
 
 [Apache License 2.0](LICENSE); keep the [NOTICE](NOTICE) file when redistributing. The package bundles
-[zod](THIRD_PARTY_NOTICES.md) (MIT). ComfyUI, pi, FLUX.2, FLUX.3, Ideogram and Qwen-Image are separate projects of their
+[zod](THIRD_PARTY_NOTICES.md) (MIT). ComfyUI, pi, FLUX.2, FLUX.3, Ideogram, MOSS-Image and Qwen-Image are separate projects of their
 respective owners; the models have their own licenses — Qwen-Image 2.1, FLUX.3 klein and Ideogram 4.6 limit commercial
 use (see [Model licenses](docs/workflows.md#model-licenses)).

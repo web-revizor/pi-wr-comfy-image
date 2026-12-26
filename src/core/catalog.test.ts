@@ -122,6 +122,26 @@ test('a ComfyUI before Ideogram 4.6 support marks both Ideogram workflows as mis
   }
 });
 
+test('the MOSS-Image workflows need nothing more on the ComfyUI they were built with', () => {
+  for (const name of ['moss_t2i', 'moss_edit'])
+    assert.deepEqual(missingFiles(bundled(name), recorded.info), [], name);
+});
+
+test('a ComfyUI before MOSS-Image support marks both MOSS workflows as missing something', () => {
+  const old = structuredClone(recorded.info);
+  delete old.TextEncodeMOSSImageEdit;
+  assert.ok(
+    missingFiles(bundled('moss_edit'), old).some((m) =>
+      m.includes('TextEncodeMOSSImageEdit'),
+    ),
+  );
+  const typeSpec = old.CLIPLoader?.input.required?.type;
+  assert.ok(Array.isArray(typeSpec?.[0]) && typeSpec[0].includes('moss_image'));
+  if (Array.isArray(typeSpec?.[0]))
+    typeSpec[0] = typeSpec[0].filter((t) => t !== 'moss_image');
+  assert.notDeepEqual(missingFiles(bundled('moss_t2i'), old), []);
+});
+
 test('App Mode inputs and input images are not reported: the call sets them', () => {
   const info = structuredClone(recorded.info);
   // The saved aspect ratio is an App Mode input; the saved "example.png" an input image.

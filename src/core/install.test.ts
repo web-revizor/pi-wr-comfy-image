@@ -55,6 +55,8 @@ test('bundled workflows go into their own folder, existing files are kept', asyn
     'flux3_klein_t2i.app.json',
     'ideogram46_edit.app.json',
     'ideogram46_t2i.app.json',
+    'moss_edit.app.json',
+    'moss_t2i.app.json',
     'qwen21_edit.app.json',
     'qwen21_t2i.app.json',
   ]);
@@ -62,7 +64,7 @@ test('bundled workflows go into their own folder, existing files are kept', asyn
   const { client, written } = fakeClient([kept]);
   const result = await installWorkflows(client, loaders);
   assert.deepEqual(result.kept, [kept]);
-  assert.equal(result.installed.length, 7);
+  assert.equal(result.installed.length, 9);
   assert.deepEqual(written, result.installed);
   assert.ok(written.every((p) => p.startsWith(`${INSTALL_DIR}/`)));
 });
@@ -73,10 +75,14 @@ test('model files the server lacks are listed once, with where to put them', asy
   assert.deepEqual(missing.map((m) => `${m.directory}/${m.name}`).sort(), [
     'diffusion_models/flux3-image-klein-int8-convrot.safetensors',
     'diffusion_models/ideogram_4.6_int8_convrot.safetensors',
+    'diffusion_models/moss_image_sft_int8_convrot.safetensors',
     'diffusion_models/qwen_image_2.1_int8_convrot.safetensors',
+    'loras/moss_image_edit_lora_rank_64_bf16.safetensors',
     'loras/qwen3vl_8b_ideogram_4.6_magic_prompt_lora_bf16.safetensors',
+    'text_encoders/qwen3.5_9b_w4a8_gptq.safetensors',
     'text_encoders/qwen3vl_4b_int8_convrot.safetensors',
     'text_encoders/qwen3vl_8b_int8_convrot.safetensors',
+    'vae/flux2-vae_small.safetensors',
     'vae/qwen_image_2.1_vae_bf16.safetensors',
   ]);
   assert.ok(missing.every((m) => m.url.startsWith('https://huggingface.co/')));

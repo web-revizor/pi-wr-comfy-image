@@ -1,5 +1,5 @@
 {
-  "origin": "GET /object_info of ComfyUI 0.48.2 (2026-12-13), only the node types of workflows/*.app.json; model and image file lists cut to the files those workflows name",
+  "origin": "GET /api/object_info of ComfyUI 0.50.0 (2026-12-26), only the node types of workflows/*.app.json; model and image file lists cut to the files those workflows name",
   "info": {
     "BasicGuider": {
       "input": {
@@ -77,7 +77,12 @@
     "CLIPLoader": {
       "input": {
         "required": {
-          "clip_name": [["qwen3vl_4b_int8_convrot.safetensors"]],
+          "clip_name": [
+            [
+              "qwen3.5_9b_w4a8_gptq.safetensors",
+              "qwen3vl_4b_int8_convrot.safetensors"
+            ]
+          ],
           "type": [
             [
               "stable_diffusion",
@@ -847,6 +852,7 @@
           "upscale_method": [
             "COMBO",
             {
+              "default": "area",
               "multiselect": false,
               "options": [
                 "nearest-exact",
@@ -958,6 +964,7 @@
               "dpm_2",
               "dpm_2_ancestral",
               "lms",
+              "ab3",
               "dpm_fast",
               "dpm_adaptive",
               "dpmpp_2s_ancestral",
@@ -1098,6 +1105,7 @@
                 "dpm_2",
                 "dpm_2_ancestral",
                 "lms",
+                "ab3",
                 "dpm_fast",
                 "dpm_adaptive",
                 "dpmpp_2s_ancestral",
@@ -1213,7 +1221,10 @@
             }
           ],
           "lora_name": [
-            ["qwen3vl_8b_ideogram_4.6_magic_prompt_lora_bf16.safetensors"],
+            [
+              "moss_image_edit_lora_rank_64_bf16.safetensors",
+              "qwen3vl_8b_ideogram_4.6_magic_prompt_lora_bf16.safetensors"
+            ],
             {
               "tooltip": "The name of the LoRA."
             }
@@ -1256,6 +1267,54 @@
       "name": "LoraLoader",
       "display_name": "Load LoRA (Model and CLIP)",
       "description": "This LoRA loader is used to modify both diffusion and CLIP models, altering the way in which latents are denoised such as applying styles. Multiple LoRA nodes can be linked together.",
+      "python_module": "nodes",
+      "category": "model/loaders",
+      "output_node": false,
+      "has_intermediate_output": false,
+      "output_tooltips": [
+        "The modified diffusion model.",
+        "The modified CLIP model."
+      ],
+      "search_aliases": [
+        "lora",
+        "load lora",
+        "apply lora",
+        "lora loader",
+        "lora model"
+      ],
+      "essentials_category": "Image Generation"
+    },
+    "LoraLoaderModelOnly": {
+      "input": {
+        "required": {
+          "model": ["MODEL"],
+          "lora_name": [
+            [
+              "moss_image_edit_lora_rank_64_bf16.safetensors",
+              "qwen3vl_8b_ideogram_4.6_magic_prompt_lora_bf16.safetensors"
+            ]
+          ],
+          "strength_model": [
+            "FLOAT",
+            {
+              "default": 1,
+              "min": -100,
+              "max": 100,
+              "step": 0.01
+            }
+          ]
+        }
+      },
+      "input_order": {
+        "required": ["model", "lora_name", "strength_model"]
+      },
+      "is_input_list": false,
+      "output": ["MODEL"],
+      "output_is_list": [false],
+      "output_name": ["MODEL"],
+      "name": "LoraLoaderModelOnly",
+      "display_name": "Load LoRA",
+      "description": "This LoRAs loader is used to modify the diffusion model, altering the way in which latents are denoised such as applying styles. Multiple LoRA nodes can be linked together.",
       "python_module": "nodes",
       "category": "model/loaders",
       "output_node": false,
@@ -1702,6 +1761,168 @@
       ],
       "essentials_category": "Basics"
     },
+    "SkipLayerGuidanceDiTSimple": {
+      "input": {
+        "required": {
+          "model": ["MODEL", {}],
+          "double_layers": [
+            "STRING",
+            {
+              "advanced": true,
+              "default": "7, 8, 9",
+              "multiline": false
+            }
+          ],
+          "single_layers": [
+            "STRING",
+            {
+              "advanced": true,
+              "default": "7, 8, 9",
+              "multiline": false
+            }
+          ],
+          "start_percent": [
+            "FLOAT",
+            {
+              "advanced": true,
+              "default": 0,
+              "min": 0,
+              "max": 1,
+              "step": 0.001
+            }
+          ],
+          "end_percent": [
+            "FLOAT",
+            {
+              "advanced": true,
+              "default": 1,
+              "min": 0,
+              "max": 1,
+              "step": 0.001
+            }
+          ]
+        }
+      },
+      "input_order": {
+        "required": [
+          "model",
+          "double_layers",
+          "single_layers",
+          "start_percent",
+          "end_percent"
+        ]
+      },
+      "is_input_list": false,
+      "output": ["MODEL"],
+      "output_is_list": [false],
+      "output_name": ["MODEL"],
+      "output_tooltips": [null],
+      "output_matchtypes": null,
+      "name": "SkipLayerGuidanceDiTSimple",
+      "display_name": null,
+      "description": "Simple version of the SkipLayerGuidanceDiT node that only modifies the uncond pass.",
+      "python_module": "comfy_extras.nodes_slg",
+      "category": "advanced/guidance",
+      "output_node": false,
+      "deprecated": false,
+      "experimental": true,
+      "dev_only": false,
+      "api_node": false,
+      "price_badge": null,
+      "search_aliases": null,
+      "essentials_category": null,
+      "has_intermediate_output": false
+    },
+    "TextEncodeMOSSImageEdit": {
+      "input": {
+        "required": {
+          "clip": ["CLIP", {}],
+          "prompt": [
+            "STRING",
+            {
+              "multiline": true,
+              "dynamicPrompts": true
+            }
+          ],
+          "edit_format": [
+            "COMBO",
+            {
+              "tooltip": "The layout the edit LoRA was trained with: ai-toolkit's MOSS-Image Edit Training (its kv_cache option on or off) or Moss-Image-Edit. With kv_cache off the references also attend to the image being generated, so they are recomputed every step.",
+              "multiselect": false,
+              "options": [
+                "ai-toolkit",
+                "ai-toolkit (kv_cache off)",
+                "Moss-Image-Edit"
+              ]
+            }
+          ],
+          "images": [
+            "COMFY_AUTOGROW_V3",
+            {
+              "template": {
+                "input": {
+                  "required": {
+                    "image": ["IMAGE", {}]
+                  }
+                },
+                "prefix": "image_",
+                "min": 1,
+                "max": 10
+              }
+            }
+          ],
+          "image_strength": [
+            "FLOAT",
+            {
+              "tooltip": "Scales how much the model attends to the images the text encoder sees (ai-toolkit formats, or no VAE): 0 ignores them, 1 is unchanged, above 1 emphasizes them.",
+              "advanced": true,
+              "default": 1,
+              "min": 0,
+              "max": 100,
+              "step": 0.05
+            }
+          ]
+        },
+        "optional": {
+          "vae": [
+            "VAE",
+            {
+              "tooltip": "Encodes the images as reference latents for the edit LoRA."
+            }
+          ]
+        }
+      },
+      "input_order": {
+        "required": [
+          "clip",
+          "prompt",
+          "edit_format",
+          "images",
+          "image_strength"
+        ],
+        "optional": ["vae"]
+      },
+      "is_input_list": false,
+      "output": ["CONDITIONING"],
+      "output_is_list": [false],
+      "output_name": ["CONDITIONING"],
+      "output_tooltips": [null],
+      "output_matchtypes": null,
+      "name": "TextEncodeMOSSImageEdit",
+      "display_name": "Text Encode MOSS-Image Edit",
+      "description": "Encodes an edit instruction with reference images for a MOSS-Image edit LoRA, use it for the negative prompt too. The references are used at the size they come in, scale them first. Without a VAE, the images only go to the text encoder.",
+      "python_module": "comfy_extras.nodes_moss_image",
+      "category": "model/conditioning/moss_image",
+      "output_node": false,
+      "deprecated": false,
+      "experimental": true,
+      "dev_only": false,
+      "api_node": false,
+      "price_badge": null,
+      "search_aliases": null,
+      "essentials_category": null,
+      "has_intermediate_output": false
+    },
     "TextEncodeQwenImage21": {
       "input": {
         "required": {
@@ -1809,6 +2030,7 @@
             [
               "flux3-image-klein-int8-convrot.safetensors",
               "ideogram_4.6_int8_convrot.safetensors",
+              "moss_image_sft_int8_convrot.safetensors",
               "qwen_image_2.1_int8_convrot.safetensors"
             ]
           ],
@@ -1902,7 +2124,11 @@
       "input": {
         "required": {
           "vae_name": [
-            ["flux2-vae.safetensors", "qwen_image_2.1_vae_bf16.safetensors"]
+            [
+              "flux2-vae.safetensors",
+              "flux2-vae_small.safetensors",
+              "qwen_image_2.1_vae_bf16.safetensors"
+            ]
           ]
         }
       },
