@@ -131,7 +131,7 @@ test('a failing queue check does not fail the run and starts the timeout', async
 
 test('the timeout starts when the job leaves the queue', async () => {
   const { client } = fakeClient(1000);
-  const pendingUntil = Date.now() + 80;
+  const pendingUntil = Date.now() + 700;
   client.queuePosition = () =>
     Promise.resolve(Date.now() < pendingUntil ? 1 : undefined);
   let left = -1;
@@ -140,7 +140,7 @@ test('the timeout starts when the job leaves the queue', async () => {
     return Promise.resolve(left-- === 0 ? finished : undefined);
   };
   const result = await runWorkflow(client, entry, workflow(), info, [], {
-    timeoutMs: 50,
+    timeoutMs: 600,
     pollMs: 5,
   });
   assert.equal(result.images.length, 1);
