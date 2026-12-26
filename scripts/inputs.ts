@@ -8,7 +8,7 @@ import {
 } from '../src/core/appInputs.js';
 import { type ObjectInfo, type UiWorkflow } from '../src/core/comfy/types.js';
 const info = (await (
-  await fetch('http://127.0.0.1:8188/object_info')
+  await fetch('http://127.0.0.1:8188/api/object_info')
 ).json()) as ObjectInfo;
 const dir = path.resolve('test-results/reference');
 for (const f of readdirSync(dir).filter((f) => f.endsWith('.workflow.json'))) {

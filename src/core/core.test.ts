@@ -49,6 +49,16 @@ test('generate saves images and returns paths, seeds, seconds', async () => {
   assert.deepEqual(outcome.notes, []);
 });
 
+test('every ComfyUI address has the /api prefix', async () => {
+  const server = fakeComfy();
+  await core().generate({ app: 'a', prompt: 'a fox' }, { cwd: tmp });
+  assert.ok(server.requests.length >= 5);
+  assert.deepEqual(
+    server.requests.filter((r) => !/^[A-Z]+ \/api\//.test(r)),
+    [],
+  );
+});
+
 test('an app added after startup is found on the next call', async () => {
   const server = fakeComfy();
   const c = core();
@@ -226,7 +236,7 @@ const settlesWithin = (run: Promise<unknown>, ms: number): Promise<string> =>
 
 test('Esc ends a generation that is still reading the workflow list or the workflow', async () => {
   fakeComfy();
-  stalling('/object_info');
+  stalling('/api/object_info');
   const controller = new AbortController();
   setTimeout(() => controller.abort(), 20);
   assert.equal(
@@ -270,7 +280,7 @@ test('input images are read only from inside the project', async () => {
   symlinkSync(outside, path.join(project, 'link'), 'junction');
   const c = core();
   const uploads = () =>
-    server.requests.filter((r) => r === 'POST /upload/image').length;
+    server.requests.filter((r) => r === 'POST /api/upload/image').length;
   for (const file of [
     '../outside/secret.png',
     path.join(outside, 'secret.png'),

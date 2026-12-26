@@ -28,7 +28,7 @@ function Wait-Url([string]$Url, [int]$Seconds, [string]$Name, $Process) {
   throw "$Name did not answer at $Url within $Seconds s"
 }
 
-if (Test-Url 'http://127.0.0.1:8188/system_stats') {
+if (Test-Url 'http://127.0.0.1:8188/api/system_stats') {
   Write-Host 'ComfyUI is already running'
 } else {
   $python = Join-Path $comfyDir 'env\Scripts\python.exe'
@@ -40,7 +40,7 @@ if (Test-Url 'http://127.0.0.1:8188/system_stats') {
   $comfy = Start-Process -FilePath $python -ArgumentList 'main.py', '--enable-assets', '--preview-method', 'latent2rgb' `
     -WorkingDirectory $comfyDir -RedirectStandardOutput "$logBase`_stdout.log" -RedirectStandardError "$logBase`_stderr.log" `
     -WindowStyle Hidden -PassThru
-  Wait-Url 'http://127.0.0.1:8188/system_stats' 300 'ComfyUI' $comfy
+  Wait-Url 'http://127.0.0.1:8188/api/system_stats' 300 'ComfyUI' $comfy
 }
 
 if (Test-Url 'http://127.0.0.1:4000/v1/models') {

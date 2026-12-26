@@ -44,7 +44,7 @@ export function fakeComfy(
     state.requests.push(`${method} ${url.pathname}`);
     if (!state.up) return Promise.reject(new TypeError('fetch failed'));
     const p = decodeURIComponent(url.pathname);
-    if (p === '/object_info') return Promise.resolve(json(info));
+    if (p === '/api/object_info') return Promise.resolve(json(info));
     if (p === '/api/userdata' && url.searchParams.get('dir') === 'workflows') {
       return Promise.resolve(
         json(Object.keys(state.files).map((f) => ({ path: f, modified: 1 }))),
@@ -54,7 +54,7 @@ export function fakeComfy(
       const wf = state.files[p.slice('/api/userdata/workflows/'.length)];
       return Promise.resolve(wf ? json(wf) : json({}, 404));
     }
-    if (p === '/prompt') {
+    if (p === '/api/prompt') {
       if (state.promptStatus !== 200) {
         return Promise.resolve(json({ error: 'boom' }, state.promptStatus));
       }
@@ -62,10 +62,10 @@ export function fakeComfy(
       state.prompts.push(body.prompt);
       return Promise.resolve(json({}));
     }
-    if (p === '/queue') return Promise.resolve(json({ queue_pending: [] }));
-    if (p.startsWith('/history/')) {
+    if (p === '/api/queue') return Promise.resolve(json({ queue_pending: [] }));
+    if (p.startsWith('/api/history/')) {
       if (state.stuck) return Promise.resolve(json({}));
-      const id = p.slice('/history/'.length);
+      const id = p.slice('/api/history/'.length);
       return Promise.resolve(
         json({
           [id]: {
@@ -79,8 +79,9 @@ export function fakeComfy(
         }),
       );
     }
-    if (p === '/view') return Promise.resolve(new Response(PNG));
-    if (p === '/upload/image') return Promise.resolve(json({ name: 'in.png' }));
+    if (p === '/api/view') return Promise.resolve(new Response(PNG));
+    if (p === '/api/upload/image')
+      return Promise.resolve(json({ name: 'in.png' }));
     return Promise.resolve(json({}, 404));
   }) as typeof fetch;
   return state;

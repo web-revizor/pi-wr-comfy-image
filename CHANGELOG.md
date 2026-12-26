@@ -1,5 +1,7 @@
 # Changelog
 
+<!-- Generated from changelog/ by ~/.claude/tools/changelog: write new items in changelog/unreleased.md. -->
+
 ## [0.7.0]
 
 ### Added

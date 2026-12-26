@@ -74,7 +74,7 @@ export class ComfyClient {
   }
 
   async objectInfo(signal?: AbortSignal): Promise<ObjectInfo> {
-    const res = await this.request('/object_info', undefined, signal);
+    const res = await this.request('/api/object_info', undefined, signal);
     return (await res.json()) as ObjectInfo;
   }
 
@@ -144,7 +144,7 @@ export class ComfyClient {
     form.append('type', 'input');
     form.append('overwrite', 'true');
     const res = await this.request(
-      '/upload/image',
+      '/api/upload/image',
       { method: 'POST', body: form },
       signal,
     );
@@ -158,7 +158,7 @@ export class ComfyClient {
     signal?: AbortSignal,
   ): Promise<void> {
     await this.request(
-      '/prompt',
+      '/api/prompt',
       {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
@@ -172,7 +172,11 @@ export class ComfyClient {
     promptId: string,
     signal?: AbortSignal,
   ): Promise<HistoryEntry | undefined> {
-    const res = await this.request(`/history/${promptId}`, undefined, signal);
+    const res = await this.request(
+      `/api/history/${promptId}`,
+      undefined,
+      signal,
+    );
     const body = (await res.json()) as Record<string, HistoryEntry>;
     return body[promptId];
   }
@@ -186,7 +190,11 @@ export class ComfyClient {
     signal?: AbortSignal,
   ): Promise<Buffer> {
     const q = new URLSearchParams(image);
-    const res = await this.request(`/view?${q.toString()}`, undefined, signal);
+    const res = await this.request(
+      `/api/view?${q.toString()}`,
+      undefined,
+      signal,
+    );
     return Buffer.from(await res.arrayBuffer());
   }
 
@@ -195,7 +203,7 @@ export class ComfyClient {
     promptId: string,
     signal?: AbortSignal,
   ): Promise<number | undefined> {
-    const res = await this.request('/queue', undefined, signal);
+    const res = await this.request('/api/queue', undefined, signal);
     const body = (await res.json()) as {
       queue_pending?: [number, string, ...unknown[]][];
     };

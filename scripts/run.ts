@@ -72,7 +72,7 @@ const sleep = (ms: number): Promise<void> =>
   new Promise((r) => setTimeout(r, ms));
 
 if (flags.includes('--free')) {
-  await fetch(`${config.url}/free`, {
+  await fetch(`${config.url}/api/free`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ unload_models: true, free_memory: true }),

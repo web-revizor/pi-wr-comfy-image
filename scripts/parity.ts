@@ -12,7 +12,9 @@ import {
 
 const dir = path.resolve('test-results/reference');
 const base = process.env.COMFY_URL ?? 'http://127.0.0.1:8188';
-const info = (await (await fetch(`${base}/object_info`)).json()) as ObjectInfo;
+const info = (await (
+  await fetch(`${base}/api/object_info`)
+).json()) as ObjectInfo;
 const only = process.argv[2];
 
 let failed = 0;

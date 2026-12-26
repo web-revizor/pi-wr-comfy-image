@@ -1,4 +1,4 @@
-// Records src/core/testing/object-info-bundled.json from the running ComfyUI: GET /object_info, only the node types
+// Records src/core/testing/object-info-bundled.json from the running ComfyUI: GET /api/object_info, only the node types
 // of workflows/*.app.json, with the model and image file lists (unet_name, clip_name, vae_name, lora_name, image) cut to the
 // files those workflows name. Run it after adding a node type to a bundled workflow, then `yarn format`.
 // Usage: node scripts/record-object-info.mjs   (COMFY_URL, default http://127.0.0.1:8188)
@@ -21,10 +21,10 @@ for (const f of readdirSync(dir).filter((f) => f.endsWith('.app.json'))) {
   }
 }
 
-const res = await fetch(`${base}/object_info`);
-if (!res.ok) throw new Error(`GET /object_info: HTTP ${res.status}`);
+const res = await fetch(`${base}/api/object_info`);
+if (!res.ok) throw new Error(`GET /api/object_info: HTTP ${res.status}`);
 const all = await res.json();
-const stats = await (await fetch(`${base}/system_stats`)).json();
+const stats = await (await fetch(`${base}/api/system_stats`)).json();
 
 const info = {};
 for (const type of [...types].sort()) {
@@ -43,7 +43,7 @@ writeFileSync(
   out,
   `${JSON.stringify(
     {
-      origin: `GET /object_info of ComfyUI ${version} (${date}), only the node types of workflows/*.app.json; model and image file lists cut to the files those workflows name`,
+      origin: `GET /api/object_info of ComfyUI ${version} (${date}), only the node types of workflows/*.app.json; model and image file lists cut to the files those workflows name`,
       info,
     },
     null,
