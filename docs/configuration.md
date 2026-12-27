@@ -46,6 +46,28 @@ back, and `/comfy-mode` alone asks. The change applies at once and is saved, so 
 the `text` workflow has inputs for them, and `aspect_ratio` lists the ratios it has. Other params stay as saved in the
 workflow, and the seed is new on every run if the workflow randomizes it.
 
+![Requests to a small model in simple mode, and the images it made](https://raw.githubusercontent.com/web-revizor/pi-wr-comfy-image/main/docs/images/simple-mode.jpg)
+
+The same small free model on the same requests, two runs each:
+
+| Request            | Tool calls, full tools | Failed calls, full tools | Tool calls, simple mode | Failed calls, simple mode |
+| ------------------ | ---------------------- | ------------------------ | ----------------------- | ------------------------- |
+| Watercolor picture | 4 and 3                | 0 and 0                  | 1 and 1                 | 0 and 0                   |
+| Edit a photo       | 6 and 3                | 1 and 0                  | 1 and 1                 | 0 and 0                   |
+
+## Images in the terminal
+
+The generated image shows under the tool call in terminals that can display images (Kitty or iTerm2 protocol, e.g.
+WezTerm, Kitty, iTerm2); elsewhere you see its path, size and seed. While a job runs, the footer shows its place in
+ComfyUI's queue and the seconds.
+
+With [pi-cc-extensions](https://www.npmjs.com/package/pi-cc-extensions) in its default mode, tool calls are drawn as its
+own cards. To see this plugin's view, add the tools to its `excludeRenderers` in `~/.pi/agent/pi-cc-extensions.json`:
+
+```json
+{ "excludeRenderers": ["generate_image", "comfy_generate"] }
+```
+
 ## Prompt input
 
 `promptInput` is for a workflow whose first multi-line text input is not the prompt. The key must be one App Mode

@@ -85,6 +85,33 @@ night" can lose the subject, and small details change either way; FLUX.3 klein k
 
 Tested on an RTX 3060 12 GB with 32 GB of RAM, models loaded: one 1 MP image about 40 s, an edit about 60 s.
 
+## Examples
+
+"a lighthouse on a cliff at sunset, oil painting":
+
+![FLUX.3 klein, Qwen-Image 2.1, Ideogram 4.6 and MOSS-Image, text to image](https://raw.githubusercontent.com/web-revizor/pi-wr-comfy-image/main/docs/images/t2i.jpg)
+
+"make it a snowy winter night":
+
+![Input image, then its FLUX.3 klein, Qwen-Image 2.1, Ideogram 4.6 and MOSS-Image edits](https://raw.githubusercontent.com/web-revizor/pi-wr-comfy-image/main/docs/images/edit.jpg)
+
+RTX 3060 12 GB, 1024×1024, default steps (FLUX.3 klein 16, Qwen-Image 25, Ideogram 12, MOSS-Image 25 and 30 for the
+edit), time of a run with the models already loaded, peak memory of the whole card. Qwen-Image and Ideogram ran with the
+`qwen3vl_8b_w4a8` text encoder, Ideogram with `magic_prompt` on: the first image of a new prompt takes about 40 s
+longer, a first edit about 20 s. MOSS-Image got a longer edit instruction that also names what to keep: with the short
+one it redraws the scene (see [Model files](#model-files)).
+
+Text in the image, from MOSS-Image:
+
+![MOSS-Image: a bakery with the sign MOON & RYE and a chalkboard, and a Ukrainian travel poster](https://raw.githubusercontent.com/web-revizor/pi-wr-comfy-image/main/docs/images/moss-text.jpg)
+
+More from Qwen-Image 2.1, generated images on top, the same images edited below:
+
+![Qwen-Image 2.1, three images and an edit of each](https://raw.githubusercontent.com/web-revizor/pi-wr-comfy-image/main/docs/images/qwen.jpg)
+
+An edit can come back unchanged or oversharpened on some seeds. Run it again with another seed: the examples use seeds
+43 and 44.
+
 ## Model licenses
 
 The plugin and its workflows do not include any model; the files are downloaded from their publishers and come with

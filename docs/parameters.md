@@ -11,6 +11,16 @@
 | `size`         | `"1K"`, `"2K"` or `"4K"`: the workflow's own size input (see [Size](#size))                                                              |
 | `params`       | any other input App Mode exposes, by name                                                                                                |
 
+```json
+{
+  "workflow": "pi-wr-comfy-image/qwen21_t2i",
+  "prompt": "a lighthouse on a cliff at sunset, oil painting",
+  "aspect_ratio": "16:9",
+  "size": "1K",
+  "params": { "seed": 42 }
+}
+```
+
 `images` takes files inside the project: paths relative to it, or absolute paths in it such as the ones a previous
 result returns (`.pi/images/…`); png, jpg, webp or gif. An image from elsewhere has to be copied into the project
 first. More images than the workflow has
